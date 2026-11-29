@@ -16,7 +16,10 @@ struct BattleView: View {
     @Binding var battle: Battle
 
     @State private var result: BattleResult?
+    @State private var card: Image?
     @State private var editingSecond = false
+    @State private var saving = false
+    @State private var saveName = ""
 
     var body: some View {
         VStack(spacing: 28) {
@@ -41,11 +44,23 @@ struct BattleView: View {
         }
         .task(id: battle) {
             try? await Task.sleep(for: .milliseconds(80))
-            guard !Task.isCancelled else { return }
-            let r = await BattleMath.analyse(battle)
-            if !Task.isCancelled { result = r }
+            guard !Task.isCancelled, let r = await BattleMath.analyse(battle), !Task.isCancelled else { return }
+            result = r
+            card = BattleCard(battle: battle, result: r).image
+        }
+        .alert("Save encounter", isPresented: $saving) {
+            TextField("Name", text: $saveName)
+            Button("Save") {
+                let name = saveName.trimmingCharacters(in: .whitespaces)
+                model.save(battle, named: name.isEmpty ? title : name)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Saved encounters can be reopened from this menu. Saving under an existing name updates it.")
         }
     }
+
+    private var title: String { "\(battle.first.displayName) vs \(battle.second.displayName)" }
 
     // MARK: Results
 
@@ -54,44 +69,89 @@ struct BattleView: View {
         if let result {
             let (a, b) = (battle.first.displayName, battle.second.displayName)
             VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .firstTextBaseline) {
-                    figure("\(a) wins", result.firstWins, Theme.cyan, .leading)
+                BattleSummary(battle: battle, result: result)
+
+                HStack(spacing: 12) {
+                    OptionPicker(selection: $battle.initiative, options: Battle.Initiative.allCases, title: {
+                        switch $0 {
+                        case .first: "\(a) acts first"
+                        case .second: "\(b) acts first"
+                        case .random: "Either may act first"
+                        }
+                    })
                     Spacer()
-                    figure("\(b) wins", result.secondWins, Theme.amber, .trailing)
-                }
-                GeometryReader { geo in
-                    HStack(spacing: 2) {
-                        Theme.cyan.frame(width: geo.size.width * result.firstWins)
-                        Theme.haze.frame(width: geo.size.width * result.undecided)
-                        Theme.amber
-                    }
-                    .clipShape(Capsule())
-                }
-                .frame(height: 12)
-                .accessibilityHidden(true)
-
-                OptionPicker(selection: $battle.initiative, options: Battle.Initiative.allCases, title: {
-                    switch $0 {
-                    case .first: "\(a) acts first"
-                    case .second: "\(b) acts first"
-                    case .random: "Either may act first"
-                    }
-                })
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(sentence(a, b, result.firstDamage, result.firstDrops))
-                    Text(sentence(b, a, result.secondDamage, result.secondDrops))
-                    if result.undecided > 0.0005 {
-                        Text("\(result.undecided.percent) of fights are still going after \(BattleMath.maxRounds) rounds.")
+                    encountersMenu
+                    if let card {
+                        ShareLink(item: card, subject: Text(title), message: Text(result.report(battle)),
+                                  preview: SharePreview(title, image: card)) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                        }
                     }
                 }
-                .font(.subheadline)
-                .foregroundStyle(Theme.mist)
+                .font(.system(.body, weight: .semibold))
+                .foregroundStyle(Theme.cyan)
 
-                downChart(result)
+                DownChart(result: result)
             }
         } else {
             ProgressView().tint(Theme.mist).frame(maxWidth: .infinity, minHeight: 120)
+        }
+    }
+
+    /// Save the current battle, or reopen or delete a saved one.
+    private var encountersMenu: some View {
+        Menu {
+            Button("Save encounter…", systemImage: "square.and.arrow.down") {
+                saveName = title
+                saving = true
+            }
+            if !model.encounters.isEmpty {
+                Section("Open") {
+                    ForEach(model.encounters) { saved in
+                        Button(saved.name) { battle = saved.battle }
+                    }
+                }
+                Menu("Delete", systemImage: "trash") {
+                    ForEach(model.encounters) { saved in
+                        Button(saved.name, role: .destructive) { model.encounters.removeAll { $0.id == saved.id } }
+                    }
+                }
+            }
+        } label: {
+            Label("Encounters", systemImage: "tray.full")
+        }
+    }
+}
+
+/// Who wins and how: the headline figures, the win bar and the sentences.
+private struct BattleSummary: View {
+    let battle: Battle
+    let result: BattleResult
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline) {
+                figure("\(battle.first.displayName) wins", result.firstWins, Theme.cyan, .leading)
+                Spacer()
+                figure("\(battle.second.displayName) wins", result.secondWins, Theme.amber, .trailing)
+            }
+            GeometryReader { geo in
+                HStack(spacing: 2) {
+                    Theme.cyan.frame(width: geo.size.width * result.firstWins)
+                    Theme.haze.frame(width: geo.size.width * result.undecided)
+                    Theme.amber
+                }
+                .clipShape(Capsule())
+            }
+            .frame(height: 12)
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(result.sentences(battle), id: \.self) { Text($0) }
+            }
+            .font(.subheadline)
+            .foregroundStyle(Theme.mist)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -102,57 +162,24 @@ struct BattleView: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
 
-    /// "Hero deals 6.4 a round and drops Ogre in about 7 rounds (9 in 10 fights by round 11)."
-    private func sentence(_ name: String, _ target: String, _ damage: Distribution, _ drops: [Double]) -> String {
-        let perRound = damage.mean.formatted(.number.precision(.fractionLength(1)))
-        guard let median = round(drops, reaching: 0.5) else {
-            return "\(name) deals \(perRound) a round and rarely drops \(target) within \(BattleMath.maxRounds) rounds."
-        }
-        let late = round(drops, reaching: 0.9).map { ", 9 in 10 fights by round \($0)" } ?? ""
-        return "\(name) deals \(perRound) a round and usually drops \(target) by round \(median)\(late)."
-    }
+/// Chance each side has dropped the other by each round, ignoring who wins.
+private struct DownChart: View {
+    let result: BattleResult
 
-    /// The first round by which the target is down with at least this chance.
-    private func round(_ drops: [Double], reaching q: Double) -> Int? {
-        var total = 0.0
-        for (i, p) in drops.enumerated() {
-            total += p
-            if total >= q - 1e-12 { return i + 1 }
-        }
-        return nil
-    }
-
-    /// Chance each side has dropped the other by each round, ignoring who wins.
-    private func downChart(_ r: BattleResult) -> some View {
-        let last = min(BattleMath.maxRounds, max(round(r.firstDrops, reaching: 0.99) ?? 30, round(r.secondDrops, reaching: 0.99) ?? 30))
-        func cumulative(_ drops: [Double]) -> [(round: Int, chance: Double)] {
-            var total = 0.0
-            return (0..<last).map { i in
-                total += i < drops.count ? drops[i] : 0
-                return (i + 1, total)
-            }
-        }
-        return VStack(alignment: .leading, spacing: 8) {
+    var body: some View {
+        let last = min(BattleMath.maxRounds, max(BattleResult.round(result.firstDrops, reaching: 0.99) ?? 30,
+                                                 BattleResult.round(result.secondDrops, reaching: 0.99) ?? 30))
+        VStack(alignment: .leading, spacing: 8) {
             Text("Down by round").font(.section).foregroundStyle(Theme.moon)
             Text("How likely each side is to have dropped the other by each round, if the fight went on that long.")
                 .font(.footnote)
                 .foregroundStyle(Theme.mist)
+                .fixedSize(horizontal: false, vertical: true)
             Chart {
-                ForEach(cumulative(r.firstDrops), id: \.round) { point in
-                    LineMark(x: .value("Round", point.round), y: .value("Chance", point.chance),
-                             series: .value("Side", "first"))
-                        .foregroundStyle(Theme.cyan)
-                        .interpolationMethod(.monotone)
-                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                }
-                ForEach(cumulative(r.secondDrops), id: \.round) { point in
-                    LineMark(x: .value("Round", point.round), y: .value("Chance", point.chance),
-                             series: .value("Side", "second"))
-                        .foregroundStyle(Theme.amber)
-                        .interpolationMethod(.monotone)
-                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                }
+                line(result.firstDrops, last, "first", Theme.cyan)
+                line(result.secondDrops, last, "second", Theme.amber)
             }
             .chartYScale(domain: 0...1)
             .diceyAxes()
@@ -162,6 +189,51 @@ struct BattleView: View {
         }
         .padding(16)
         .background(Theme.dusk, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func line(_ drops: [Double], _ last: Int, _ series: String, _ color: Color) -> some ChartContent {
+        var total = 0.0
+        let points = (0..<last).map { i -> (round: Int, chance: Double) in
+            total += i < drops.count ? drops[i] : 0
+            return (i + 1, total)
+        }
+        return ForEach(points, id: \.round) { point in
+            LineMark(x: .value("Round", point.round), y: .value("Chance", point.chance), series: .value("Side", series))
+                .foregroundStyle(color)
+                .interpolationMethod(.monotone)
+                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
+        }
+    }
+}
+
+/// A picture of the battle for sharing or keeping: the result, the chart and
+/// the setup that produced it, on the brand's night table.
+private struct BattleCard: View {
+    let battle: Battle
+    let result: BattleResult
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Text("\(battle.first.displayName) vs \(battle.second.displayName)")
+                .font(.system(.largeTitle, weight: .heavy))
+                .foregroundStyle(Theme.moon)
+            BattleSummary(battle: battle, result: result)
+            DownChart(result: result)
+            Text(result.report(battle).components(separatedBy: "\n\n").last ?? "")
+                .font(.system(.footnote, design: .monospaced))
+                .foregroundStyle(Theme.mist)
+        }
+        .fontDesign(.rounded)
+        .padding(32)
+        .frame(width: 640)
+        .background(Theme.night)
+        .environment(\.colorScheme, .dark)
+    }
+
+    @MainActor var image: Image? {
+        let renderer = ImageRenderer(content: self)
+        renderer.scale = 2
+        return renderer.uiImage.map { Image(uiImage: $0) }
     }
 }
 

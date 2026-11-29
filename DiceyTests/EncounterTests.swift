@@ -49,6 +49,35 @@ struct BattleTests {
     }
 }
 
+@Suite("Saving and sharing battles")
+struct EncounterSavingTests {
+    @Test @MainActor func encountersSaveUpdateAndSurviveRelaunch() throws {
+        let suite = "dicey.tests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let model = AppModel(defaults: defaults)
+        var battle = Battle()
+        model.save(battle, named: "Ogre ambush")
+        battle.second.hp = 60
+        model.save(battle, named: "Ogre ambush")     // same name updates
+        model.save(Battle(), named: "Warm-up")
+
+        let reopened = AppModel(defaults: defaults)
+        #expect(reopened.encounters.map(\.name) == ["Warm-up", "Ogre ambush"])
+        #expect(reopened.encounters[1].battle.second.hp == 60)
+    }
+
+    @Test func reportHoldsTheResultAndTheSetup() throws {
+        let battle = Battle()
+        let result = try #require(BattleMath.calculate(battle))
+        let report = result.report(battle)
+        #expect(report.hasPrefix("Hero vs Ogre\nHero wins \(result.firstWins.percent)"))
+        #expect(report.contains("Hero: 30 HP, 1 attack a round (ac 15, bonus 5); damage Critical hit 2d8+3, Hit 1d8+3"))
+        #expect(report.contains("Either side may act first."))
+    }
+}
+
 @Suite("Races")
 struct RaceTests {
     @Test func threeBeforeThree() {

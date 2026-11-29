@@ -155,6 +155,58 @@ nonisolated enum BattleMath {
     }
 }
 
+nonisolated extension BattleResult {
+    /// The first round by which the target is down with at least chance `q`.
+    static func round(_ drops: [Double], reaching q: Double) -> Int? {
+        var total = 0.0
+        for (i, p) in drops.enumerated() {
+            total += p
+            if total >= q - 1e-12 { return i + 1 }
+        }
+        return nil
+    }
+
+    /// "Hero deals 4.4 a round and usually drops Ogre by round 11, 9 in 10 fights by round 16."
+    func sentences(_ b: Battle) -> [String] {
+        func line(_ name: String, _ target: String, _ damage: Distribution, _ drops: [Double]) -> String {
+            let perRound = damage.mean.formatted(.number.precision(.fractionLength(1)))
+            guard let median = Self.round(drops, reaching: 0.5) else {
+                return "\(name) deals \(perRound) a round and rarely drops \(target) within \(BattleMath.maxRounds) rounds."
+            }
+            let late = Self.round(drops, reaching: 0.9).map { ", 9 in 10 fights by round \($0)" } ?? ""
+            return "\(name) deals \(perRound) a round and usually drops \(target) by round \(median)\(late)."
+        }
+        let (a, c) = (b.first.displayName, b.second.displayName)
+        var out = [line(a, c, firstDamage, firstDrops), line(c, a, secondDamage, secondDrops)]
+        if undecided > 0.0005 {
+            out.append("\(undecided.percent) of fights are still going after \(BattleMath.maxRounds) rounds.")
+        }
+        return out
+    }
+
+    /// Everything needed to reproduce and read the result, as plain text for notes.
+    func report(_ b: Battle) -> String {
+        func side(_ c: Combatant) -> String {
+            let params = c.params.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+            let damage = c.damage.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
+                .sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+            let attacks = c.attacks == 1 ? "1 attack" : "\(c.attacks) attacks"
+            return "\(c.displayName): \(c.hp) HP, \(attacks) a round" + (params.isEmpty ? "" : " (\(params))")
+                + (damage.isEmpty ? "" : "; damage \(damage)")
+        }
+        let order = switch b.initiative {
+        case .first: "\(b.first.displayName) acts first."
+        case .second: "\(b.second.displayName) acts first."
+        case .random: "Either side may act first."
+        }
+        return ([
+            "\(b.first.displayName) vs \(b.second.displayName)",
+            "\(b.first.displayName) wins \(firstWins.percent); \(b.second.displayName) wins \(secondWins.percent).",
+        ] + sentences(b) + ["", side(b.first), side(b.second), order, "Exact odds, calculated with Dicey."])
+            .joined(separator: "\n")
+    }
+}
+
 // MARK: - Race
 
 /// Roll until one clock fills: progress (good) or danger (bad).

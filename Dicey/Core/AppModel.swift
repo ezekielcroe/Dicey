@@ -98,6 +98,14 @@ nonisolated struct Versus: Codable, Sendable {
     }
 }
 
+/// A battle kept for reference, under a name the designer chose.
+nonisolated struct SavedEncounter: Identifiable, Codable, Sendable {
+    var id = UUID()
+    var name: String
+    var date = Date()
+    var battle: Battle
+}
+
 enum AppTab: Hashable {
     case roll, versus, design, history
 }
@@ -110,6 +118,7 @@ final class AppModel {
     var versus: Versus { didSet { store(versus, "versus") } }
     var systems: [DesignSystem] { didSet { store(systems, "systems") } }
     var history: [HistoryEntry] { didSet { store(history, "history") } }
+    var encounters: [SavedEncounter] { didSet { store(encounters, "encounters") } }
 
     static let historyLimit = 200
 
@@ -122,6 +131,7 @@ final class AppModel {
         versus = load("versus") ?? Versus()
         systems = load("systems") ?? Self.starterSystems
         history = load("history") ?? []
+        encounters = load("encounters") ?? []
     }
 
     // MARK: Actions
@@ -132,6 +142,16 @@ final class AppModel {
         history.insert(entry, at: 0)
         if history.count > Self.historyLimit { history.removeLast() }
         return entry
+    }
+
+    /// Saves a battle; saving under an existing name updates that encounter.
+    func save(_ battle: Battle, named name: String) {
+        if let i = encounters.firstIndex(where: { $0.name == name }) {
+            encounters[i].battle = battle
+            encounters[i].date = Date()
+        } else {
+            encounters.insert(SavedEncounter(name: name, battle: battle), at: 0)
+        }
     }
 
     /// The mechanic open in the Design tab.

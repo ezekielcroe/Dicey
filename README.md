@@ -78,6 +78,11 @@ Dicey works out exactly:
 * the damage each side deals a round;
 * by which round each side usually drops the other, with a chart of the chance of being down by each round.
 
+Name each side, then keep the results for reference:
+
+* **Encounters:** save the battle under a name and reopen it later. Saving under an existing name updates it.
+* **Share:** send a picture of the result, chart and setup, plus the same details as text, to Notes, Files, Messages or a printer.
+
 ### Presets and history
 Start from presets for popular systems (d20 checks, advantage, ability scores, 2d6 moves, Fate, d10 and d6 success pools, percentile skills, step dice). Every roll you make is kept in History; tap one to open it again. Your saved rolls, mechanics, history and current roll are kept on your device between launches.
 

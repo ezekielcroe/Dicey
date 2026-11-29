@@ -4,6 +4,7 @@
 
 - **Battle mode** (Versus): two sides with HP, attacks per round, any mechanic as the attack and damage per outcome. Win chances and rounds-to-drop are exact: damage taken is tracked round by round, up to 60 rounds.
 - **Over time** (Design tools): "out of N rolls" (binomial) and progress-vs-danger clock races, calculated exactly by tracking every pair of clock values.
+- **Saving and sharing battles:** named encounters are saved on the device and can be reopened from Versus. The share card and its matching text include the setup, so a result can be reproduced later. The text is built in `BattleResult.report`, which is tested.
 - **Saved-data compatibility:** `Versus` and `SavedMechanic` now decode missing fields as defaults, so data from 2.0 loads. Tests cover both.
 - **Tests:** 127 cases, up from 113. New ones check battles, races and binomials against hand-worked answers.
 - **Limit:** battles are one side against one side. A group is modelled as one side with several attacks and pooled HP, so focus fire and dropping one member at a time aren't modelled.
