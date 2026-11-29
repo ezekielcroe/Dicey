@@ -174,7 +174,7 @@ struct PoolChips: View {
     private func chip(_ i: Int) -> some View {
         let group = groups[i]
         return HStack(spacing: 6) {
-            Button { withAnimation(.snappy) { groups.remove(at: i) } } label: {
+            Button { withAnimation(.snappy) { groups.removeDie(at: i) } } label: {
                 Image(systemName: "minus").frame(width: 32, height: 32)
             }
             .accessibilityLabel("Remove a \(group.kind.label)")

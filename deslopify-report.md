@@ -1,5 +1,30 @@
 # Deslopify report: Dicey
 
+## Round 4: pre-release crash hunt
+
+Prompted by a crash when removing every die on the Roll tab. Mode: clean and fix. Scope: every screen, with a focus on anything that can crash or hang.
+
+**Bugs found and fixed**
+
+| Severity | What happens | Where | Status |
+|----------|--------------|-------|--------|
+| High | Removing the last die of a kind (e.g. emptying the pool) crashed the app. The pool helper was named `remove(at:)`, the same as Swift's array method, so its own call to remove the group called itself forever. | `Dice.swift`, Roll/Versus/Design pools | Fixed: renamed `removeDie(at:)`, also ignores stale taps |
+| High | Setting a design target's lower bound above its upper bound crashed (an invalid range was built). | Design tools, Targets | Fixed: each bound stops at the other; checks no longer build a range |
+| Medium | A param value outside −999…9999, possible via the text form, crashed the param block's range steppers. | Design, Params block | Fixed: steppers widen to include the value |
+| Medium | A reading pointing at a deleted pool could crash the calculator once a param took that pool's name. | Mechanic compiler | Fixed: reported as an issue ("…is read like a pool of dice, but it isn't one") |
+| Medium | An attack roll with a mistake left Battle spinning forever. | Versus, Battle | Fixed: shows what's wrong and where to fix it |
+| Medium | Saved data that couldn't be read (e.g. after a future format change) would be overwritten by the next save. | `AppModel` persistence | Fixed: unreadable data is set aside under `dicey.unreadable.<key>` |
+| Low | Quick rolls force-unwrapped their compiled program, and a zero-sided die would trap if ever rolled. | `Roller`, `DieKind` | Fixed: safe fallbacks |
+
+**Cleanup (behaviour-preserving)**
+- Two share-card renderers merged into one `renderedImage` helper.
+- Two "first step reaching X%" helpers (battles and races) merged into `[Double].step(reaching:)`.
+- Dead-code scan: nothing unused remains. No TODOs, debug prints or leftover files.
+
+**Tests:** 136 cases, up from 129. New regression tests cover emptying a pool, an empty roll through every layer, crossed target bounds, a param read as a pool, a broken attack, and setting aside unreadable data.
+
+**Not changed:** the `try?` calls left in place are deliberate fallbacks (default presets, notation that won't parse while being typed); none hide a failure the user needs to see.
+
 ## Round 3: encounters and sessions
 
 - **Battle mode** (Versus): two sides with HP, attacks per round, any mechanic as the attack and damage per outcome. Win chances and rounds-to-drop are exact: damage taken is tracked round by round, up to 60 rounds.

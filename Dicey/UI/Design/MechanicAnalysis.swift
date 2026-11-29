@@ -50,7 +50,7 @@ struct MechanicAnalysis: View {
             let r = await Engine.evaluate(mechanic, params: overrides)
             guard !Task.isCancelled, let r else { return }
             result = r
-            card = ShareCard(name: name, mechanic: mechanic, result: r).image
+            card = ShareCard(name: name, mechanic: mechanic, result: r).renderedImage
         }
     }
 
@@ -266,11 +266,5 @@ struct ShareCard: View {
         .frame(width: 640)
         .background(Theme.night)
         .environment(\.colorScheme, .dark)
-    }
-
-    @MainActor var image: Image? {
-        let renderer = ImageRenderer(content: self)
-        renderer.scale = 2
-        return renderer.uiImage.map { Image(uiImage: $0) }
     }
 }

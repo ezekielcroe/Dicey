@@ -23,7 +23,7 @@ nonisolated enum DieKind: Hashable, Codable, Comparable, Sendable {
     /// Every face, with repeats; each is equally likely.
     var faces: [Int] {
         switch self {
-        case .standard(let sides): Array(1...sides)
+        case .standard(let sides): sides >= 1 ? Array(1...sides) : []
         case .fudge: [-1, 0, 1]
         case .custom(let faces): faces
         }
@@ -81,7 +81,11 @@ nonisolated extension [DiceGroup] {
         }
     }
 
-    mutating func remove(at i: Int) {
+    /// Takes one die out of group `i`, dropping the group when it was the last
+    /// die (or a param-sized group). Named apart from `Array.remove(at:)`: with
+    /// the same name, the inner call resolved to this method and recursed forever.
+    mutating func removeDie(at i: Int) {
+        guard indices.contains(i) else { return }
         if self[i].countParam == nil && self[i].count > 1 { self[i].count -= 1 } else { remove(at: i) }
     }
 }

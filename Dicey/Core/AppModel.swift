@@ -56,6 +56,9 @@ nonisolated struct DesignTarget: Identifiable, Codable, Sendable, Hashable {
     var low: Double
     var high: Double
     var params: [String: Int] = [:]
+
+    /// Compares directly: `low...high` would crash if the bounds ever crossed.
+    func accepts(_ value: Double) -> Bool { value >= low && value <= high }
 }
 
 nonisolated struct HistoryEntry: Identifiable, Codable, Sendable {
@@ -125,7 +128,12 @@ final class AppModel {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         func load<T: Decodable>(_ key: String) -> T? {
-            defaults.data(forKey: Self.prefix + key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+            guard let data = defaults.data(forKey: Self.prefix + key) else { return nil }
+            if let value = try? JSONDecoder().decode(T.self, from: data) { return value }
+            // Unreadable data would be overwritten by the next save, so set it
+            // aside first: a later version can still recover it.
+            defaults.set(data, forKey: Self.prefix + "unreadable." + key)
+            return nil
         }
         roll = load("roll") ?? Preset.sections[0].presets[1].config
         versus = load("versus") ?? Versus()
@@ -171,10 +179,14 @@ final class AppModel {
     }
 
     func add(_ mechanic: SavedMechanic, to system: DesignSystem.ID) {
-        if !systems.contains(where: { $0.id == system }) {
+        if let i = systems.firstIndex(where: { $0.id == system }) {
+            systems[i].mechanics.append(mechanic)
+            return
+        }
+        if !systems.contains(where: { $0.id == Self.savedRollsID }) {
             systems.insert(DesignSystem(id: Self.savedRollsID, name: "Saved rolls"), at: 0)
         }
-        systems[systems.firstIndex { $0.id == system }!].mechanics.append(mechanic)
+        systems[systems.firstIndex { $0.id == Self.savedRollsID }!].mechanics.append(mechanic)
     }
 
     /// Starts a mechanic in `system`, or in the system of whatever is open,

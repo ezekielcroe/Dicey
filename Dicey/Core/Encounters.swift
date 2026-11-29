@@ -156,24 +156,14 @@ nonisolated enum BattleMath {
 }
 
 nonisolated extension BattleResult {
-    /// The first round by which the target is down with at least chance `q`.
-    static func round(_ drops: [Double], reaching q: Double) -> Int? {
-        var total = 0.0
-        for (i, p) in drops.enumerated() {
-            total += p
-            if total >= q - 1e-12 { return i + 1 }
-        }
-        return nil
-    }
-
     /// "Hero deals 4.4 a round and usually drops Ogre by round 11, 9 in 10 fights by round 16."
     func sentences(_ b: Battle) -> [String] {
         func line(_ name: String, _ target: String, _ damage: Distribution, _ drops: [Double]) -> String {
             let perRound = damage.mean.formatted(.number.precision(.fractionLength(1)))
-            guard let median = Self.round(drops, reaching: 0.5) else {
+            guard let median = drops.step(reaching: 0.5) else {
                 return "\(name) deals \(perRound) a round and rarely drops \(target) within \(BattleMath.maxRounds) rounds."
             }
-            let late = Self.round(drops, reaching: 0.9).map { ", 9 in 10 fights by round \($0)" } ?? ""
+            let late = drops.step(reaching: 0.9).map { ", 9 in 10 fights by round \($0)" } ?? ""
             return "\(name) deals \(perRound) a round and usually drops \(target) by round \(median)\(late)."
         }
         let (a, c) = (b.first.displayName, b.second.displayName)
@@ -283,6 +273,19 @@ nonisolated enum RaceMath {
 }
 
 // MARK: - Helpers
+
+nonisolated extension [Double] {
+    /// Given the chance of finishing at each step, the first step (counting
+    /// from 1) by which it's finished with at least chance `q`.
+    func step(reaching q: Double) -> Int? {
+        var total = 0.0
+        for (i, p) in enumerated() {
+            total += p
+            if total >= q - 1e-12 { return i + 1 }
+        }
+        return nil
+    }
+}
 
 nonisolated extension Distribution {
     /// Picks one of several distributions with the given weights (summing to 1).

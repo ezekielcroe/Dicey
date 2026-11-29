@@ -78,6 +78,37 @@ struct EncounterSavingTests {
     }
 }
 
+@Suite("Crash guards")
+struct CrashGuardTests {
+    @Test func targetsWithCrossedBoundsDoNotCrash() {
+        let crossed = DesignTarget(outcomes: ["Hit"], low: 0.8, high: 0.7)
+        #expect(!crossed.accepts(0.75))
+        #expect(DesignTarget(outcomes: ["Hit"], low: 0.6, high: 0.7).accepts(0.65))
+    }
+
+    @Test func aParamReadAsAPoolIsAnIssueNotACrash() {
+        // A reading left pointing at a deleted pool, after a param took that name.
+        var m = Mechanic(params: [.init(name: "pool", value: 1, range: 0...5)],
+                         pools: [.init(name: "dice", groups: [DiceGroup(kind: .standard(6), count: 2)])],
+                         readings: [.init(name: "result", expr: .pool("pool", .highest(1)))])
+        #expect(!m.issues.isEmpty)
+        #expect(Program(m) == nil)
+        m.readings[0].expr = .pool("dice", .highest(1))
+        #expect(Program(m) != nil)
+    }
+
+    @Test func aBrokenAttackGivesNoResultRatherThanHanging() {
+        var battle = Battle()
+        battle.first.attack = "this isn't dice"
+        #expect(BattleMath.calculate(battle) == nil)
+    }
+
+    @Test func stepReaching() {
+        #expect([0.2, 0.3, 0.5].step(reaching: 0.5) == 2)
+        #expect([0.1, 0.1].step(reaching: 0.9) == nil)
+    }
+}
+
 @Suite("Races")
 struct RaceTests {
     @Test func threeBeforeThree() {
