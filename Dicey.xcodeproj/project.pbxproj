@@ -10,34 +10,44 @@
 		FE6FF9102F60118B008C6E1C /* Launch.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = FE6FF90F2F60118B008C6E1C /* Launch.storyboard */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		D1CE00000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FE9BEE392F5D056D008C1A1E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FE9BEE402F5D056D008C1A1E;
+			remoteInfo = Dicey;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		D1CE00000000000000000002 /* DiceyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DiceyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FE6FF90F2F60118B008C6E1C /* Launch.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = Launch.storyboard; sourceTree = "<group>"; };
 		FE9BEE412F5D056D008C1A1E /* Dicey.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dicey.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		FE6FF9612F601D5E008C6E1C /* Exceptions for "Dicey" folder in "Dicey" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = FE9BEE402F5D056D008C1A1E /* Dicey */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		FE9BEE432F5D056D008C1A1E /* Dicey */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				FE6FF9612F601D5E008C6E1C /* Exceptions for "Dicey" folder in "Dicey" target */,
-			);
 			path = Dicey;
+			sourceTree = "<group>";
+		};
+		D1CE00000000000000000003 /* DiceyTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DiceyTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		FE9BEE3E2F5D056D008C1A1E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1CE00000000000000000004 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -52,6 +62,7 @@
 			children = (
 				FE6FF90F2F60118B008C6E1C /* Launch.storyboard */,
 				FE9BEE432F5D056D008C1A1E /* Dicey */,
+				D1CE00000000000000000003 /* DiceyTests */,
 				FE9BEE422F5D056D008C1A1E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -60,6 +71,7 @@
 			isa = PBXGroup;
 			children = (
 				FE9BEE412F5D056D008C1A1E /* Dicey.app */,
+				D1CE00000000000000000002 /* DiceyTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -89,6 +101,27 @@
 			productReference = FE9BEE412F5D056D008C1A1E /* Dicey.app */;
 			productType = "com.apple.product-type.application";
 		};
+		D1CE00000000000000000005 /* DiceyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D1CE00000000000000000006 /* Build configuration list for PBXNativeTarget "DiceyTests" */;
+			buildPhases = (
+				D1CE00000000000000000007 /* Sources */,
+				D1CE00000000000000000004 /* Frameworks */,
+				D1CE00000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D1CE00000000000000000009 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D1CE00000000000000000003 /* DiceyTests */,
+			);
+			name = DiceyTests;
+			productName = DiceyTests;
+			productReference = D1CE00000000000000000002 /* DiceyTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -102,6 +135,10 @@
 					FE9BEE402F5D056D008C1A1E = {
 						CreatedOnToolsVersion = 26.3;
 						LastSwiftMigration = 2630;
+					};
+					D1CE00000000000000000005 = {
+						CreatedOnToolsVersion = 26.3;
+						TestTargetID = FE9BEE402F5D056D008C1A1E;
 					};
 				};
 			};
@@ -120,6 +157,7 @@
 			projectRoot = "";
 			targets = (
 				FE9BEE402F5D056D008C1A1E /* Dicey */,
+				D1CE00000000000000000005 /* DiceyTests */,
 			);
 		};
 /* End PBXProject section */
@@ -133,6 +171,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D1CE00000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -143,7 +188,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D1CE00000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D1CE00000000000000000009 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FE9BEE402F5D056D008C1A1E /* Dicey */;
+			targetProxy = D1CE00000000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		FE9BEE4A2F5D056E008C1A1E /* Debug */ = {
@@ -276,7 +336,6 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Dicey/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Dicey;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -306,7 +365,6 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "Dicey/Dicey-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
@@ -329,7 +387,6 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Dicey/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Dicey;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -359,11 +416,54 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "Dicey/Dicey-Bridging-Header.h";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				XROS_DEPLOYMENT_TARGET = 26.2;
+			};
+			name = Release;
+		};
+		D1CE0000000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9Y77PNP57U;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = GeekyZeke.DiceyTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dicey.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Dicey";
+			};
+			name = Debug;
+		};
+		D1CE0000000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9Y77PNP57U;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = GeekyZeke.DiceyTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dicey.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Dicey";
 			};
 			name = Release;
 		};
@@ -384,6 +484,15 @@
 			buildConfigurations = (
 				FE9BEE4D2F5D056E008C1A1E /* Debug */,
 				FE9BEE4E2F5D056E008C1A1E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D1CE00000000000000000006 /* Build configuration list for PBXNativeTarget "DiceyTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1CE0000000000000000000A /* Debug */,
+				D1CE0000000000000000000B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

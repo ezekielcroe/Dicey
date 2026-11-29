@@ -1,18 +1,22 @@
 # Privacy Policy for Dicey
 
 **Effective Date:** March 1, 2026
+**Last Updated:** November 29, 2026
 
 ## 1. Introduction
 
-I believe that your gaming data is your own. This Privacy Policy explains our practices regarding your data.
+I believe that your gaming data is your own. This Privacy Policy explains how Dicey handles your data.
 
 ## 2. Data Collection and Usage
 
-**Dicey does not collect, store, transmit, or share any personal data.** 
-* **100% On-Device Processing:** All dice rolls, Monte Carlo simulations, comparison snapshots, and roll history logs are generated and calculated locally on your device. 
+**Dicey does not collect, transmit, or share any personal data.**
+
+* **100% On-Device Processing:** All dice rolls and probability calculations happen on your device.
+* **Data Kept on Your Device:** To pick up where you left off, Dicey saves the roll you are building, the rolls and mechanics you save or design, and your roll history. This information is stored only in the app's private storage on your device. It is never sent to the developer or anyone else. You can delete saved rolls and history at any time in the app, and deleting the app removes all of it.
+* **Device Backups:** Like other app data, this information may be included in backups of your device that you choose to make, such as iCloud Backup or a backup to your computer. Apple manages those backups under its own privacy policy.
 * **No Accounts:** You do not need to create an account to use Dicey.
-* **No Tracking:** We do not use analytics software, crash tracking, or advertising SDKs.
-* **No External Servers:** Dicey does not connect to any external databases or servers to perform its functions.
+* **No Tracking:** Dicey does not use analytics, crash reporting, or advertising software.
+* **No External Servers:** Dicey does not connect to the internet or to any external server to perform its functions.
 
 ## 3. App Store Transactions
 
@@ -24,7 +28,7 @@ We do not knowingly collect personal information from anyone, including children
 
 ## 5. Changes to This Privacy Policy
 
-If we ever update Dicey to include features that require data collection (such as iCloud syncing for your saved comparison snapshots), we will update this Privacy Policy accordingly and ensure that any changes are fully compliant with privacy laws.
+If a future version of Dicey changes how your data is handled, this Privacy Policy will be updated before that version is released, and the "Last Updated" date above will change.
 
 ## 6. Contact
 
