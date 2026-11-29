@@ -263,7 +263,7 @@ private struct OddsGrid: View {
                   column.map({ target.params[$0.name] == c }) ?? true else { continue }
             guard let i = rowValues.firstIndex(of: r), let j = columnValues.firstIndex(of: c),
                   i < cells.count, j < cells[i].count, let v = cells[i][j] else { return nil }
-            return (target.low...target.high).contains(v)
+            return target.accepts(v)
         }
         return nil
     }
@@ -400,7 +400,7 @@ private struct TargetsList: View {
     private func row(_ target: Binding<DesignTarget>) -> some View {
         let t = target.wrappedValue
         let value = actual[t.id]
-        let passes = value.map { (t.low...t.high).contains($0) }
+        let passes = value.map(t.accepts)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Image(systemName: passes == true ? "checkmark.circle.fill" : passes == false ? "xmark.circle.fill" : "circle")
@@ -418,9 +418,10 @@ private struct TargetsList: View {
             .accessibilityElement(children: .combine)
             HStack(spacing: 4) {
                 Text("between").foregroundStyle(Theme.mist)
-                NumberStepper(value: percent(target.low), range: 0...100, format: { "\($0)%" })
+                // Each bound stops at the other, so low never passes high.
+                NumberStepper(value: percent(target.low), range: 0...percentValue(t.high), format: { "\($0)%" })
                 Text("and").foregroundStyle(Theme.mist)
-                NumberStepper(value: percent(target.high), range: 0...100, format: { "\($0)%" })
+                NumberStepper(value: percent(target.high), range: percentValue(t.low)...100, format: { "\($0)%" })
             }
             if !t.params.isEmpty {
                 Text("when " + t.params.sorted { $0.key < $1.key }.map { "\($0.key) = \($0.value)" }.joined(separator: ", "))
@@ -433,8 +434,10 @@ private struct TargetsList: View {
     }
 
     private func percent(_ value: Binding<Double>) -> Binding<Int> {
-        Binding { Int((value.wrappedValue * 100).rounded()) } set: { value.wrappedValue = Double($0) / 100 }
+        Binding { percentValue(value.wrappedValue) } set: { value.wrappedValue = Double($0) / 100 }
     }
+
+    private func percentValue(_ v: Double) -> Int { min(100, max(0, Int((v * 100).rounded()))) }
 
     /// A new target around today's value, at the param values being tried.
     private func addTarget() {
@@ -627,8 +630,8 @@ private struct OverTime: View {
             }
         }
         .accessibilityElement(children: .combine)
-        if let typical = rollsReaching(0.5, outcome.endsOnRoll) {
-            let late = rollsReaching(0.9, outcome.endsOnRoll).map { ", and 9 in 10 by roll \($0)" } ?? ""
+        if let typical = outcome.endsOnRoll.step(reaching: 0.5) {
+            let late = outcome.endsOnRoll.step(reaching: 0.9).map { ", and 9 in 10 by roll \($0)" } ?? ""
             Text("Usually over by roll \(typical)\(late).").foregroundStyle(Theme.mist)
         }
         if outcome.unfinished > 0.0005 {
@@ -659,15 +662,6 @@ private struct OverTime: View {
                 }
             }
         }
-    }
-
-    private func rollsReaching(_ q: Double, _ ends: [Double]) -> Int? {
-        var total = 0.0
-        for (i, p) in ends.enumerated() {
-            total += p
-            if total >= q - 1e-12 { return i + 1 }
-        }
-        return nil
     }
 
     /// The race saved with this mechanic, starting from its successes and failures.

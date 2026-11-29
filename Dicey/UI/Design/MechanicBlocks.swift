@@ -133,10 +133,10 @@ private struct ParamBlock: View {
         return labeled("Range") {
             HStack(spacing: 2) {
                 NumberStepper(value: Binding { p.range.lowerBound } set: { mechanic.params[index].range = $0...p.range.upperBound },
-                              range: -999...p.value, tint: Theme.violet)
+                              range: min(-999, p.value)...p.value, tint: Theme.violet)
                 Text("to").foregroundStyle(Theme.mist)
                 NumberStepper(value: Binding { p.range.upperBound } set: { mechanic.params[index].range = p.range.lowerBound...$0 },
-                              range: p.value...9999, tint: Theme.violet)
+                              range: p.value...max(9999, p.value), tint: Theme.violet)
             }
         }
     }

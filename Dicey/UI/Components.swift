@@ -186,6 +186,13 @@ extension View {
             .toolbarBackground(Theme.night, for: .navigationBar)
     }
 
+    /// The view as a sharp image, for sharing.
+    @MainActor var renderedImage: Image? {
+        let renderer = ImageRenderer(content: self)
+        renderer.scale = 2
+        return renderer.uiImage.map { Image(uiImage: $0) }
+    }
+
     /// Keeps reading width comfortable on wide windows.
     func readableWidth(_ width: CGFloat = 640) -> some View {
         frame(maxWidth: width).frame(maxWidth: .infinity)

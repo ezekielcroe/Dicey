@@ -97,6 +97,12 @@ nonisolated struct Mechanic: Hashable, Sendable {
             defined.insert(pool.name)
         }
         if pools.isEmpty { found.append("Add a pool of dice.") }
+        let poolNames = Set(pools.map(\.name))
+        let poolReads = readings.flatMap { $0.expr.poolFunctionNames }
+            + outcomes.flatMap { $0.condition?.poolFunctionNames ?? [] }
+        for name in Set(poolReads) where !poolNames.contains(name) {
+            found.append("“\(name)” is read like a pool of dice, but it isn’t one.")
+        }
         for reading in readings {
             for name in reading.expr.referencedNames where !defined.contains(name) {
                 found.append("“\(reading.name)” uses “\(name)”, which isn’t defined above it.")
@@ -226,6 +232,19 @@ nonisolated indirect enum Expr: Hashable, Sendable {
     }
 }
 
+nonisolated extension Expr {
+    /// Names used as pools in functions like `highest(p)`.
+    var poolFunctionNames: [String] {
+        switch self {
+        case .number, .name: []
+        case .pool(let n, _): [n]
+        case let .binary(_, a, b): a.poolFunctionNames + b.poolFunctionNames
+        case .function(_, let args): args.flatMap(\.poolFunctionNames)
+        case .negate(let e): e.poolFunctionNames
+        }
+    }
+}
+
 nonisolated indirect enum Condition: Hashable, Sendable {
     case compare(Expr, Comparison, Expr)
     case and(Condition, Condition)
@@ -235,6 +254,13 @@ nonisolated indirect enum Condition: Hashable, Sendable {
         switch self {
         case let .compare(a, _, b): a.referencedNames.union(b.referencedNames)
         case let .and(a, b), let .or(a, b): a.referencedNames.union(b.referencedNames)
+        }
+    }
+
+    var poolFunctionNames: [String] {
+        switch self {
+        case let .compare(a, _, b): a.poolFunctionNames + b.poolFunctionNames
+        case let .and(a, b), let .or(a, b): a.poolFunctionNames + b.poolFunctionNames
         }
     }
 }

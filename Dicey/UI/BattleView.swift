@@ -17,6 +17,8 @@ struct BattleView: View {
 
     @State private var result: BattleResult?
     @State private var card: Image?
+    /// Set when the battle can't be worked out, e.g. an attack's text has a mistake.
+    @State private var failed = false
     @State private var editingSecond = false
     @State private var saving = false
     @State private var saveName = ""
@@ -44,9 +46,12 @@ struct BattleView: View {
         }
         .task(id: battle) {
             try? await Task.sleep(for: .milliseconds(80))
-            guard !Task.isCancelled, let r = await BattleMath.analyse(battle), !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return }
+            let r = await BattleMath.analyse(battle)
+            guard !Task.isCancelled else { return }
+            failed = r == nil
             result = r
-            card = BattleCard(battle: battle, result: r).image
+            card = r.map { BattleCard(battle: battle, result: $0).renderedImage } ?? nil
         }
         .alert("Save encounter", isPresented: $saving) {
             TextField("Name", text: $saveName)
@@ -93,6 +98,11 @@ struct BattleView: View {
 
                 DownChart(result: result)
             }
+        } else if failed {
+            Label("One side’s attack roll has a mistake. Open “Attack as text” below to fix it.",
+                  systemImage: "exclamationmark.triangle")
+                .foregroundStyle(Theme.rose)
+                .frame(maxWidth: .infinity, minHeight: 120)
         } else {
             ProgressView().tint(Theme.mist).frame(maxWidth: .infinity, minHeight: 120)
         }
@@ -169,8 +179,8 @@ private struct DownChart: View {
     let result: BattleResult
 
     var body: some View {
-        let last = min(BattleMath.maxRounds, max(BattleResult.round(result.firstDrops, reaching: 0.99) ?? 30,
-                                                 BattleResult.round(result.secondDrops, reaching: 0.99) ?? 30))
+        let last = min(BattleMath.maxRounds, max(result.firstDrops.step(reaching: 0.99) ?? 30,
+                                                 result.secondDrops.step(reaching: 0.99) ?? 30))
         VStack(alignment: .leading, spacing: 8) {
             Text("Down by round").font(.section).foregroundStyle(Theme.moon)
             Text("How likely each side is to have dropped the other by each round, if the fight went on that long.")
@@ -228,12 +238,6 @@ private struct BattleCard: View {
         .frame(width: 640)
         .background(Theme.night)
         .environment(\.colorScheme, .dark)
-    }
-
-    @MainActor var image: Image? {
-        let renderer = ImageRenderer(content: self)
-        renderer.scale = 2
-        return renderer.uiImage.map { Image(uiImage: $0) }
     }
 }
 

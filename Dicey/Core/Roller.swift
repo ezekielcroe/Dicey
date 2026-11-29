@@ -38,8 +38,9 @@ nonisolated enum Roller {
     }
 
     static func roll(_ config: RollConfig, using rng: inout some RandomNumberGenerator) -> RollResult {
-        let roll = roll(Program(config.mechanic)!, using: &rng)
-        return RollResult(dice: roll.pools[0], total: roll.result)
+        guard let program = Program(config.mechanic) else { return RollResult(dice: [], total: config.modifier) }
+        let roll = roll(program, using: &rng)
+        return RollResult(dice: roll.pools.first ?? [], total: roll.result)
     }
 
     static func roll(_ program: Program, using rng: inout some RandomNumberGenerator) -> MechanicRoll {

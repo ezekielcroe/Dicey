@@ -54,6 +54,37 @@ struct NotationTests {
     }
 }
 
+@Suite("Editing a pool")
+struct PoolEditingTests {
+    @Test func removingDiceDownToEmpty() {
+        var groups: [DiceGroup] = []
+        groups.add(.standard(6))
+        groups.add(.standard(6))
+        groups.add(.standard(20))
+        groups.removeDie(at: 0)
+        #expect(groups == [DiceGroup(kind: .standard(6), count: 1), DiceGroup(kind: .standard(20), count: 1)])
+        groups.removeDie(at: 0)    // the last d6 removes its group (this used to recurse forever)
+        groups.removeDie(at: 0)
+        #expect(groups.isEmpty)
+        groups.removeDie(at: 0)    // nothing left: a stale tap is ignored
+        #expect(groups.isEmpty)
+    }
+
+    @Test func paramSizedGroupsGoInOneStep() {
+        var groups = [DiceGroup(kind: .standard(6), count: 1, countParam: "skill")]
+        groups.removeDie(at: 0)
+        #expect(groups.isEmpty)
+    }
+
+    @Test func anEmptyRollIsSafeEverywhere() async {
+        let empty = RollConfig()
+        #expect(Notation.format(empty) == "")
+        #expect(await Engine.distribution(of: empty) == nil)
+        #expect(Program(empty.mechanic) != nil)
+        #expect(Roller.roll(empty).total == 0)
+    }
+}
+
 @Suite("Saving")
 struct PersistenceTests {
     @Test func configsSaveAsNotation() throws {
@@ -89,6 +120,19 @@ struct PersistenceTests {
         #expect(reopened.versus.tieRule == .second)
         #expect(reopened.history.first?.id == entry.id)
         #expect(reopened.history.first?.result.total == entry.result.total)
+    }
+
+    @Test @MainActor func unreadableDataIsSetAsideNotLost() throws {
+        let suite = "dicey.tests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let garbage = Data("not json".utf8)
+        defaults.set(garbage, forKey: "dicey.systems")
+
+        let model = AppModel(defaults: defaults)
+        #expect(model.systems.map(\.name) == ["Saved rolls", "Examples"])
+        model.save(try Notation.parse("1d6"), named: "x")
+        #expect(defaults.data(forKey: "dicey.unreadable.systems") == garbage)
     }
 
     @Test @MainActor func historyIsCapped() throws {
