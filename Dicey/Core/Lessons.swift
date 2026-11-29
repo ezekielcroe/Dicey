@@ -109,11 +109,14 @@ extension AppModel {
         active.baseline = baseline(active)
         lesson = active
         hasSeenWelcome = true
+        finishedTrack = nil
     }
 
+    /// Moves to the next step. After the last step, the lesson is done and
+    /// the track carries on with its next unfinished lesson.
     func advanceLesson() {
         guard var active = lesson, let steps = currentLesson?.steps else { return }
-        if active.step + 1 >= steps.count { return endLesson(completed: true) }
+        if active.step + 1 >= steps.count { return moveOn(from: active.id, completed: true) }
         active.step += 1
         active.baseline = baseline(active)
         lesson = active
@@ -135,10 +138,51 @@ extension AppModel {
         lesson = nil
     }
 
-    /// The next lesson in the same track, for "Next lesson" after finishing.
+    /// Skips the rest of this lesson and starts the next one in its track.
+    func skipLesson() {
+        guard let active = lesson else { return }
+        moveOn(from: active.id, completed: false)
+    }
+
+    /// Stops the lesson and the track. Optionally turns off the tab tips too.
+    func endTutorial(hidingTips: Bool = false) {
+        endLesson(completed: false)
+        finishedTrack = nil
+        if hidingTips { tipsHidden = true }
+    }
+
+    private func moveOn(from id: String, completed: Bool) {
+        endLesson(completed: completed)
+        if let next = lesson(after: id) {
+            startLesson(next)
+        } else if completed {
+            finishedTrack = Lesson.find(id)?.track
+        }
+    }
+
+    /// The next lesson in the same track that isn't done yet.
     func lesson(after id: String) -> Lesson? {
         guard let done = Lesson.find(id), let i = done.track.lessons.firstIndex(where: { $0.id == id }) else { return nil }
-        return done.track.lessons.dropFirst(i + 1).first
+        return done.track.lessons.dropFirst(i + 1).first { !completedLessons.contains($0.id) }
+    }
+
+    /// Where the current lesson sits in its track, counting from 1.
+    var trackPosition: (index: Int, count: Int)? {
+        guard let lesson = currentLesson, let i = lesson.track.lessons.firstIndex(where: { $0.id == lesson.id }) else { return nil }
+        return (i + 1, lesson.track.lessons.count)
+    }
+
+    /// The first track with a lesson left to do, offered when one finishes.
+    func trackToTry(after track: Lesson.Track) -> Lesson.Track? {
+        let order = Lesson.Track.allCases
+        let rest = order.drop { $0 != track }.dropFirst() + order.prefix { $0 != track }
+        return rest.first { $0.lessons.contains { !completedLessons.contains($0.id) } }
+    }
+
+    func startTrack(_ track: Lesson.Track) {
+        if let first = track.lessons.first(where: { !completedLessons.contains($0.id) }) ?? track.lessons.first {
+            startLesson(first)
+        }
     }
 
     var savedRollCount: Int { systems.first { $0.id == Self.savedRollsID }?.mechanics.count ?? 0 }

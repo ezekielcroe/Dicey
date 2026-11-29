@@ -19,7 +19,7 @@ struct CoachCard: View {
     @State private var finishedStep: Int?
 
     /// Steps change and complete independently, so both feed one trigger.
-    private struct Progress: Equatable { let step: Int; let done: Bool }
+    private struct Progress: Equatable { let lesson: String; let step: Int; let done: Bool }
 
     var body: some View {
         if let active = model.lesson, let lesson = model.currentLesson, let step = model.currentStep {
@@ -27,41 +27,71 @@ struct CoachCard: View {
             Group {
                 if collapsed { pill(lesson, active) } else { card(lesson, active, step, done: done) }
             }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-            .readableWidth(620)
-            .background(Theme.night.opacity(0.95))
-            .overlay(alignment: .bottom) { Rectangle().fill(Theme.haze).frame(height: 1) }
-            .onChange(of: Progress(step: active.step, done: done), initial: true) { _, progress in
+            .modifier(CoachBar())
+            .onChange(of: Progress(lesson: active.id, step: active.step, done: done), initial: true) { _, progress in
                 guard progress.done else { return }
                 finishedStep = progress.step
                 // A beat to see the tick before moving on.
                 Task {
                     try? await Task.sleep(for: .milliseconds(700))
-                    if model.lesson?.step == progress.step { model.advanceLesson() }
+                    if model.lesson?.id == progress.lesson, model.lesson?.step == progress.step { model.advanceLesson() }
                 }
             }
             .sensoryFeedback(.success, trigger: finishedStep)
             .animation(.snappy, value: active.step)
-            .transition(.move(edge: .top).combined(with: .opacity))
+            .animation(.snappy, value: active.id)
+        } else if let track = model.finishedTrack {
+            trackDone(track).modifier(CoachBar())
         }
+    }
+
+    /// Shown when the last lesson of a track is done.
+    private func trackDone(_ track: Lesson.Track) -> some View {
+        let next = model.trackToTry(after: track)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.mint).font(.title3)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("That’s the end of \(track.rawValue)").font(.section).foregroundStyle(Theme.amber)
+                    Text(next.map { "Carry on with \($0.rawValue), or explore on your own. Every lesson stays under the question mark." }
+                         ?? "That’s every lesson. Replay any of them from the question mark at the top.")
+                        .foregroundStyle(Theme.moon)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 10) {
+                Button("Done") { withAnimation(.snappy) { model.finishedTrack = nil } }
+                    .buttonStyle(.bordered)
+                Spacer()
+                if let next {
+                    Button("Carry on") { withAnimation(.snappy) { model.startTrack(next) } }
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Theme.night)
+                }
+            }
+            .tint(Theme.amber)
+        }
+        .padding(14)
+        .background(Theme.dusk, in: RoundedRectangle(cornerRadius: 18))
+        .sensoryFeedback(.success, trigger: track)
     }
 
     private func card(_ lesson: Lesson, _ active: ActiveLesson, _ step: LessonStep, done: Bool) -> some View {
         let isLast = active.step == lesson.steps.count - 1
+        let next = model.lesson(after: lesson.id)
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(lesson.title).font(.section).foregroundStyle(Theme.amber)
-                Text("Step \(active.step + 1) of \(lesson.steps.count)")
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(Theme.mist)
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(lesson.title).font(.section).foregroundStyle(Theme.amber)
+                    Text(progressText(active, lesson))
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(Theme.mist)
+                }
                 Spacer()
                 Button("Make smaller", systemImage: "chevron.up") { withAnimation(.snappy) { collapsed = true } }
                     .labelStyle(.iconOnly)
                     .frame(width: 36, height: 36)
-                Button("End lesson", systemImage: "xmark") { withAnimation(.snappy) { model.endLesson(completed: false) } }
-                    .labelStyle(.iconOnly)
-                    .frame(width: 36, height: 36)
+                skipMenu(next)
             }
             .foregroundStyle(Theme.mist)
 
@@ -87,7 +117,7 @@ struct CoachCard: View {
                 }
                 Spacer()
                 if step.isDone == nil {
-                    Button(isLast ? "Finish" : "Next") { model.advanceLesson() }
+                    Button(isLast ? (next == nil ? "Finish" : "Next lesson") : "Next") { model.advanceLesson() }
                         .buttonStyle(.borderedProminent)
                         .foregroundStyle(Theme.night)
                 } else if !done {
@@ -107,6 +137,35 @@ struct CoachCard: View {
         .overlay(alignment: .leading) {
             UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 18).fill(Theme.amber).frame(width: 4)
         }
+    }
+
+    /// Skip this lesson, or leave the tutorial altogether.
+    private func skipMenu(_ next: Lesson?) -> some View {
+        Menu {
+            if let next {
+                Button("Skip to “\(next.title)”", systemImage: "forward.end") {
+                    withAnimation(.snappy) { model.skipLesson() }
+                }
+            }
+            Button("End the tutorial", systemImage: "xmark") {
+                withAnimation(.snappy) { model.endTutorial() }
+            }
+            Button("End it and turn off tips", systemImage: "lightbulb.slash") {
+                withAnimation(.snappy) { model.endTutorial(hidingTips: true) }
+            }
+        } label: {
+            Text("Skip")
+                .font(.subheadline.bold())
+                .foregroundStyle(Theme.cyan)
+                .frame(minWidth: 44, minHeight: 36)
+        }
+        .accessibilityHint("Skips this lesson or ends the tutorial")
+    }
+
+    private func progressText(_ active: ActiveLesson, _ lesson: Lesson) -> String {
+        let step = "\(active.step + 1) of \(lesson.steps.count)"
+        guard let position = model.trackPosition, position.count > 1 else { return "Step " + step }
+        return "Lesson \(position.index) of \(position.count), step " + step
     }
 
     private func pill(_ lesson: Lesson, _ active: ActiveLesson) -> some View {
@@ -204,7 +263,7 @@ struct WelcomeSheet: View {
                 }
                 ForEach(Lesson.Track.allCases) { track in
                     Button {
-                        if let first = track.lessons.first { model.startLesson(first) }
+                        model.startTrack(track)
                     } label: {
                         TrackLabel(track: track, detail: "\(track.lessons.count) short lessons")
                     }
@@ -262,6 +321,13 @@ struct LearnSheet: View {
                         TrackLabel(track: track, detail: nil).textCase(nil)
                     }
                 }
+                Section {
+                    Toggle("Show tips on each tab", isOn: Binding { !model.tipsHidden } set: { model.tipsHidden = !$0 })
+                        .tint(Theme.amber)
+                        .listRowBackground(Theme.dusk)
+                } footer: {
+                    Text("A short tip appears the first time you open each tab.")
+                }
             }
             .diceyScreen("Learn", showsHelp: false)
             .toolbar {
@@ -269,6 +335,19 @@ struct LearnSheet: View {
             }
         }
         .presentationBackground(Theme.night)
+    }
+}
+
+/// The strip the guide sits in, under the navigation bar.
+private struct CoachBar: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .readableWidth(620)
+            .background(Theme.night.opacity(0.95))
+            .overlay(alignment: .bottom) { Rectangle().fill(Theme.haze).frame(height: 1) }
+            .transition(.move(edge: .top).combined(with: .opacity))
     }
 }
 
@@ -307,7 +386,7 @@ struct LearnButton: View {
 
 /// A tip appears once per tab, and never while a lesson is already guiding.
 extension AppModel {
-    var showsTips: Bool { lesson == nil && hasSeenWelcome }
+    var showsTips: Bool { lesson == nil && finishedTrack == nil && hasSeenWelcome && !tipsHidden }
 }
 
 extension View {

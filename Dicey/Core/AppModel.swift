@@ -131,7 +131,11 @@ final class AppModel {
     }
     var completedLessons: Set<String> { didSet { store(completedLessons, "completedLessons") } }
     var hasSeenWelcome: Bool { didSet { store(hasSeenWelcome, "hasSeenWelcome") } }
+    /// Turns off the one-time tips on each tab.
+    var tipsHidden: Bool { didSet { store(tipsHidden, "tipsHidden") } }
     var showingLearn = false
+    /// A track whose last lesson was just finished, for the "track done" card.
+    var finishedTrack: Lesson.Track?
 
     static let historyLimit = 200
 
@@ -152,6 +156,7 @@ final class AppModel {
         encounters = load("encounters") ?? []
         completedLessons = load("completedLessons") ?? []
         hasSeenWelcome = load("hasSeenWelcome") ?? false
+        tipsHidden = load("tipsHidden") ?? false
         lesson = load("lesson")
         // Reopen a lesson where it was: its tab, and its mechanic in Design.
         if let active = lesson {

@@ -38,6 +38,8 @@ struct LessonTests {
         let ownRoll = try Notation.parse("3d8+1 >= 12")
         model.roll = ownRoll
         model.versus.first.name = "Mine"
+        // With the rest done, finishing this lesson ends its track.
+        model.completedLessons = Set(Self.ids).subtracting([id])
 
         model.startLesson(lesson)
         for (i, step) in lesson.steps.enumerated() {
@@ -54,8 +56,58 @@ struct LessonTests {
 
         #expect(model.lesson == nil)
         #expect(model.completedLessons.contains(id))
+        #expect(model.finishedTrack == lesson.track)
         #expect(model.roll == ownRoll)
         #expect(model.versus.first.name == "Mine")
+    }
+
+    /// Plays the current lesson to its end with Show me and Next.
+    private func playThrough(_ model: AppModel) {
+        guard let id = model.lesson?.id else { return }
+        while let active = model.lesson, active.id == id {
+            if let step = model.currentStep, step.isDone?(model, active) == false { step.showMe?(model, active) }
+            model.advanceLesson()
+        }
+    }
+
+    @Test(arguments: Lesson.Track.allCases.map(\.rawValue))
+    func aTrackRunsStraightThrough(_ name: String) throws {
+        let (model, defaults, suite) = try freshModel()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let track = try #require(Lesson.Track(rawValue: name))
+        let ownRoll = model.roll
+        model.startTrack(track)
+
+        var visited: [String] = []
+        while let id = model.lesson?.id {
+            visited.append(id)
+            playThrough(model)
+        }
+        #expect(visited == track.lessons.map(\.id))
+        #expect(model.finishedTrack == track && !model.showsTips)
+        #expect(model.roll == ownRoll)
+        #expect(model.trackToTry(after: track) != track)
+    }
+
+    @Test func skippingAndEnding() throws {
+        let (model, defaults, suite) = try freshModel()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let ownRoll = model.roll
+        model.startTrack(.roll)
+        model.skipLesson()
+        #expect(model.lesson?.id == "advantage" && model.completedLessons.isEmpty)
+        model.endTutorial(hidingTips: true)
+        #expect(model.lesson == nil && model.finishedTrack == nil)
+        #expect(model.roll == ownRoll && !model.showsTips)
+        #expect(AppModel(defaults: defaults).tipsHidden)
+    }
+
+    @Test func skippingTheLastLessonJustStops() throws {
+        let (model, defaults, suite) = try freshModel()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        model.startLesson(try #require(Lesson.find("find-target")))
+        model.skipLesson()
+        #expect(model.lesson == nil && model.finishedTrack == nil && model.showsTips)
     }
 
     @Test func quittingRestoresWithoutMarkingDone() throws {
@@ -120,6 +172,9 @@ struct LessonTests {
         let model = AppModel(defaults: UserDefaults(suiteName: "dicey.tests.order")!)
         #expect(model.lesson(after: "first-roll")?.id == "advantage")
         #expect(model.lesson(after: "find-target") == nil)
+        model.completedLessons = ["advantage"]
+        #expect(model.lesson(after: "first-roll")?.id == "find-target")
+        #expect(model.trackToTry(after: .design) == .roll)
     }
 
     /// The figures quoted in lesson text, checked against the engine.
