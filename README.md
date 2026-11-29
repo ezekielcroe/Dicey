@@ -1,32 +1,123 @@
 # Dicey 🎲
 
-Dicey is a robust, on-device TTRPG designer and Game Master support tool built with SwiftUI. It goes beyond simple dice rolling by offering a powerful Monte Carlo simulation engine to calculate probability distributions, percentiles, and success rates for complex dice pools. 
+Dicey is an on-device dice probability tool for tabletop RPG designers, Game Masters and players. Roll and analyse any quick roll, from a single d20 check to an exploding success pool, and see its exact odds. When you're ready to go further, design your own resolution mechanics from blocks (or write them as text), then tune them with an odds grid, a solver and design targets.
 
-While Dicey is available on the App Store for a small one-time fee to help cover development and maintenance costs, the entire source code is completely open-source. You are highly encouraged to explore, fork, and use the code to build your own tools!
+While Dicey is available on the App Store for a small one-time fee to help cover development and maintenance costs, the entire source code is open source. You are encouraged to explore, fork and use the code to build your own tools!
 
 ## ✨ Features
 
-* **Comprehensive Dice Support:** Roll standard polyhedral dice including d4, d6, d8, d10, d12, d20, and d100.
-* **Advanced Dice Mechanics:**
-    * **Exploding Dice:** Chain explosive rolls up to 10 times.
-    * **Reroll Behaviors:** Automatically reroll 1s or reroll results below a custom threshold.
-    * **Keep/Drop:** Keep the highest or lowest 'N' dice from your pool.
-* **Success Conditions:** Set complex target conditions such as "Sum meets/over target," "Sum below Target," or count occurrences of a specific face.
-* **Monte Carlo Simulation Engine:** Runs up to 20,000 iterations in the background to instantly estimate average yields, standard deviations, and success probabilities.
-* **Visual Data & Comparison:** Save configuration snapshots and compare their probability distributions side-by-side using smooth overlay charts.
-* **Roll History:** Keeps a detailed ledger of your recent rolls, including the exact mechanics used, success states, and modifiers.
+### Exact odds
+Dicey calculates probability distributions exactly, not by rolling thousands of times and estimating. The numbers are precise and don't shift when you tweak a setting. A few very large pools, such as keeping 5 of 10 exploding d10s, have too many combinations to enumerate. Those fall back to a 50,000-roll simulation, and the app tells you when it does.
 
-## 💻 Tech Stack & Requirements
+### Every common mechanic
+* **Dice:** d4, d6, d8, d10, d12, d20, d100, Fudge/Fate dice (dF), and any custom size from d2 to d1000. Mix them freely.
+* **Keep or drop** the highest or lowest dice (advantage, 4d6 drop lowest, step dice).
+* **Reroll** low results once (Great Weapon Fighting) or until they come up higher.
+* **Exploding dice** on the highest face or on any result at or above a number, up to ten times in a row.
+* **Success-counting pools:** count dice that show a number or higher (World of Darkness, Shadowrun, Blades in the Dark). In these pools each explosion adds an extra die.
+* **Modifiers and goals:** add a bonus, then set a goal such as "at least 15" or "at most 45".
 
-* **Framework:** 100% SwiftUI.
-* **Architecture:** MVVM utilizing Combine and `@MainActor` for thread-safe background calculations.
-* **Visuals:** Utilizes Apple's native `Charts` framework (requires iOS 16.0+ for full distribution chart features, includes minimal text fallback for older versions).
+### Answers in plain words
+* The headline answers the question directly: "79.8% chance of 15 or more", or "Averages 12.2" when no goal is set.
+* Drag across the chart to see the chance of any result exactly, or at least or at most.
+* **Find a target:** pick a chance, such as 65%, and Dicey tells you the target number that gives it.
+* **Odds for every result:** a full table of exact, at-least and at-most chances.
+
+### Design your own mechanics
+The Design tab is a workbench for resolution mechanics, especially the non-d20 kind no other tool handles well. A mechanic is built in four layers, each a colour-coded set of blocks:
+
+* **Params:** numbers you vary, like a bonus, a difficulty or a pool size.
+* **Dice pools:** named groups of dice with their own rules. Pools can include custom faces like `d{0,0,1,1,2,3}`, or take their size from a param.
+* **Readings:** numbers read from the pools. These can be sums, the highest or lowest few dice, a count of dice showing a face, or the size and face of the largest matching set, combined with `+ − ×`, `min`, `max` and `abs`.
+* **Outcomes:** named bands such as *Critical success* or *Partial success*, checked in order. The first band that matches is the result.
+
+Every mechanic has a matching text form, and you can switch between blocks and text at any time:
+
+```
+param bonus = 2 in -5...10
+param dc = 12 in 5...30
+
+hope = 1d12
+fear = 1d12
+total = hope + fear + bonus
+
+Critical success: hope == fear
+Success with hope: total >= dc and hope > fear
+Success with fear: total >= dc
+Failure with hope: hope > fear
+Failure with fear: otherwise
+```
+
+The analysis shows how often each outcome happens, with the result chart split by outcome. Sliders let you try param values without changing your defaults, and **Roll once** plays a test roll. Then come the design tools:
+
+* **Odds grid:** how the chance of an outcome changes across two params, as a heat map. A single param gives you a progression table.
+* **Solve:** which value of a param gets an outcome closest to the chance you want.
+* **Targets:** checks like "Success 60–70% when skill = 3". Each one shows pass or fail live as you edit.
+* **Feel:** how swingy the result is, and how much one step of each param is worth.
+* **Compare:** this mechanic beside its variants. **Branch** a mechanic to try an idea without losing the original.
+* **Share as image:** a branded card with the mechanic, its odds and its chart.
+
+Mechanics live in **systems**, so a whole homebrew game can be kept together. Ten templates (duality dice, 2d6 moves, highest die with criticals, net successes with botches, matching sets, step dice, degrees of success, roll-under tiers, trait and wild dice, and custom dice) are there to explore and branch. Any quick roll can be opened in Design with one tap.
+
+### Versus
+Put two rolls head to head, such as an attacker against a defender, with each side's full set of rules. See who wins how often, choose how ties are settled, and read the spread of victory margins.
+
+### Presets and history
+Start from presets for popular systems (d20 checks, advantage, ability scores, 2d6 moves, Fate, d10 and d6 success pools, percentile skills, step dice). Every roll you make is kept in History; tap one to open it again. Your saved rolls, mechanics, history and current roll are kept on your device between launches.
+
+### Made for any screen
+On narrow screens everything sits in one column. On wide ones, like iPad or the iPhone Duo's inner screen, the roll builder and the analysis sit side by side.
+
+## 🔤 Dice notation
+
+Type a roll into the field at the top of the Roll tab. Dicey uses the modifiers popularised by Foundry VTT:
+
+| Notation | Meaning |
+|----------|---------|
+| `3d6+2` | Roll three d6 and add 2. Dice of different sizes can be mixed: `1d8+1d10`. |
+| `d%`, `dF` | A d100, a Fudge/Fate die. |
+| `4d6kh3`, `2d20kl1` | Keep the highest 3, keep the lowest 1. |
+| `4d6dl1`, `4d6dh1` | Drop the lowest 1, drop the highest 1. |
+| `2d6r<=2` | Reroll 2 or less, once. |
+| `2d6rr<=2` | Reroll 2 or less until the die shows higher. |
+| `3d6x`, `1d10x>=9` | Explode on the highest face, or on 9 or more. Each explosion adds a die. `!` also works. |
+| `2d6!!` | Explode by adding into the same die. |
+| `5d10cs>=8`, `6d6cs=1` | Count the dice showing 8 or more, or exactly 1. |
+| `3d{0,0,1,1,2,3}` | Dice with custom faces. |
+| `1d20+5 >= 15` | A goal, separated from the roll by a space. Also `<=`, `>` and `<`. |
+
+Modifiers can follow any dice term, but they apply to the whole pool. In a mechanic, `(skill)d6` takes the number of dice from a param. The text view's **Syntax** panel lists everything else.
+
+## 💻 How it's built
+
+* 100% SwiftUI with Swift Charts and the Observation framework. Requires iOS 17.6 or later.
+* `Dicey/Core` has no UI code:
+  * `Dice`: dice and their rules.
+  * `RollConfig`: quick rolls.
+  * `Mechanic`: the four-layer model and its compiled form.
+  * `Notation`: the parser and formatter for both quick rolls and mechanics.
+  * `Engine`: the exact calculator (see below).
+  * `Roller`: real dice, using the same rules and compiled readings as the calculator.
+  * `AppModel`: app state, saved to UserDefaults. Mechanics are stored as their text.
+* **How the engine works:**
+  1. Each die is folded into the values it leaves in the pool, including rerolls and explosions.
+  2. Each pool is reduced to only what the readings need from it, such as its sum, its highest die, or how many 6s it shows.
+  3. Every combination of pool states is run through the compiled readings and outcomes.
+
+  Sums and counts use fast convolution, and keep/drop and matching sets track sorted values. Anything too large falls back to simulation.
+* `Dicey/UI` holds the theme, shared controls and the screens: Roll, Versus, Design (in `UI/Design`) and History.
+* `DiceyTests` holds Swift Testing tests. They check the exact odds against values worked out by hand and against the real roller, so the maths and the dice can't drift apart.
 
 ## 🚀 Installation & Usage
 
 1. Clone the repository.
-2. Open `Dicey.xcodeproj` in Xcode 14 or later.
-3. Build and run on your iOS Simulator or physical device.
+2. Open `Dicey.xcodeproj` in Xcode 26 or later.
+3. Build and run the **Dicey** scheme on an iOS Simulator or device.
+4. Run the tests with ⌘U, or from the command line:
+
+   ```bash
+   xcodebuild test -project Dicey.xcodeproj -scheme Dicey -destination 'platform=iOS Simulator,name=iPhone 17'
+   ```
 
 ## 📄 License
 

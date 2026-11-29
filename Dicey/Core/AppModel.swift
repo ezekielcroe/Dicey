@@ -1,0 +1,194 @@
+//
+//  AppModel.swift
+//  Dicey
+//
+//  App-wide state: the roll being built, the versus matchup, design systems and
+//  history. Each is saved to UserDefaults under its own key as it changes, so
+//  the app reopens where it was left and one unreadable value can't wipe the rest.
+//
+
+import SwiftUI
+
+/// A designer's project: a named collection of mechanics.
+nonisolated struct DesignSystem: Identifiable, Codable, Sendable {
+    var id = UUID()
+    var name: String
+    var notes = ""
+    var mechanics: [SavedMechanic] = []
+}
+
+nonisolated struct SavedMechanic: Identifiable, Codable, Sendable {
+    var id = UUID()
+    var name: String
+    /// Kept exactly as written, so comments in the text view survive.
+    var text: String
+    /// The mechanic this one was branched from.
+    var variantOf: UUID? = nil
+    var targets: [DesignTarget] = []
+    var isCompared = false
+
+    var mechanic: Mechanic? { try? Notation.parseMechanic(text) }
+}
+
+/// A check the designer wants a mechanic to pass, e.g. "Success is 60–70%
+/// when skill = 3 and dc = 12".
+nonisolated struct DesignTarget: Identifiable, Codable, Sendable, Hashable {
+    var id = UUID()
+    /// Outcomes counted together, e.g. both kinds of success.
+    var outcomes: [String]
+    var low: Double
+    var high: Double
+    var params: [String: Int] = [:]
+}
+
+nonisolated struct HistoryEntry: Identifiable, Codable, Sendable {
+    var id = UUID()
+    var date = Date()
+    let config: RollConfig
+    let result: RollResult
+    var isSuccess: Bool? { config.isSuccess(result.total) }
+}
+
+nonisolated struct Versus: Codable, Sendable {
+    var first = Side(name: "Hero", config: (try? Notation.parse("1d20+5")) ?? RollConfig())
+    var second = Side(name: "Foe", config: (try? Notation.parse("1d20+3")) ?? RollConfig())
+    var tieRule = TieRule.draw
+
+    struct Side: Codable, Sendable {
+        var name: String
+        var config: RollConfig
+        var displayName: String {
+            let trimmed = name.trimmingCharacters(in: .whitespaces)
+            return trimmed.isEmpty ? "Unnamed" : trimmed
+        }
+    }
+}
+
+enum AppTab: Hashable {
+    case roll, versus, design, history
+}
+
+@Observable
+final class AppModel {
+    var tab = AppTab.roll
+
+    var roll: RollConfig { didSet { store(roll, "roll") } }
+    var versus: Versus { didSet { store(versus, "versus") } }
+    var systems: [DesignSystem] { didSet { store(systems, "systems") } }
+    var history: [HistoryEntry] { didSet { store(history, "history") } }
+
+    static let historyLimit = 200
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        func load<T: Decodable>(_ key: String) -> T? {
+            defaults.data(forKey: Self.prefix + key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+        }
+        roll = load("roll") ?? Preset.sections[0].presets[1].config
+        versus = load("versus") ?? Versus()
+        systems = load("systems") ?? Self.starterSystems
+        history = load("history") ?? []
+    }
+
+    // MARK: Actions
+
+    @discardableResult
+    func rollDice() -> HistoryEntry {
+        let entry = HistoryEntry(config: roll, result: Roller.roll(roll))
+        history.insert(entry, at: 0)
+        if history.count > Self.historyLimit { history.removeLast() }
+        return entry
+    }
+
+    /// The mechanic open in the Design tab.
+    var selection: SavedMechanic.ID?
+
+    /// Saves a quick roll into the built-in "Saved rolls" system.
+    func save(_ config: RollConfig, named name: String) {
+        add(SavedMechanic(name: name, text: Notation.format(config)), to: Self.savedRollsID)
+    }
+
+    /// Opens a quick roll in the Design tab as a new mechanic.
+    func design(_ config: RollConfig) {
+        let mechanic = SavedMechanic(name: Notation.format(config), text: Notation.format(config.mechanic))
+        add(mechanic, to: Self.savedRollsID)
+        selection = mechanic.id
+        tab = .design
+    }
+
+    func add(_ mechanic: SavedMechanic, to system: DesignSystem.ID) {
+        if !systems.contains(where: { $0.id == system }) {
+            systems.insert(DesignSystem(id: Self.savedRollsID, name: "Saved rolls"), at: 0)
+        }
+        systems[systems.firstIndex { $0.id == system }!].mechanics.append(mechanic)
+    }
+
+    /// Starts a mechanic in `system`, or in the system of whatever is open,
+    /// or in the first design system (never "Saved rolls" unless it's all there is).
+    func newMechanic(in system: DesignSystem.ID? = nil, from template: Template? = nil) {
+        let target = system
+            ?? mechanicIndex(selection).map { systems[$0.system].id }.flatMap { $0 == Self.savedRollsID ? nil : $0 }
+            ?? systems.first { $0.id != Self.savedRollsID }?.id
+            ?? { systems.append(DesignSystem(name: "My designs")); return systems.last!.id }()
+        let mechanic = SavedMechanic(name: template?.name ?? "New mechanic",
+                                     text: template?.text ?? "roll = 2d6\n\nresult = roll\n\nSuccess: result >= 8\nFailure: otherwise")
+        add(mechanic, to: target)
+        selection = mechanic.id
+    }
+
+    func newMechanic(from template: Template) { newMechanic(in: nil, from: template) }
+
+    /// Copies a mechanic as a linked variant, right after it, and opens the copy.
+    func branch(_ id: SavedMechanic.ID) {
+        guard let i = mechanicIndex(id) else { return }
+        var copy = systems[i.system].mechanics[i.mechanic]
+        copy.variantOf = copy.variantOf ?? copy.id
+        copy.id = UUID()
+        copy.name += " (variant)"
+        systems[i.system].mechanics.insert(copy, at: i.mechanic + 1)
+        selection = copy.id
+    }
+
+    func move(_ id: SavedMechanic.ID, to system: DesignSystem.ID) {
+        guard let i = mechanicIndex(id), systems[i.system].id != system else { return }
+        let mechanic = systems[i.system].mechanics.remove(at: i.mechanic)
+        add(mechanic, to: system)
+    }
+
+    func delete(_ id: SavedMechanic.ID) {
+        guard let i = mechanicIndex(id) else { return }
+        systems[i.system].mechanics.remove(at: i.mechanic)
+        if selection == id { selection = nil }
+    }
+
+    /// Finds a saved mechanic by id, for editing in place.
+    func mechanicIndex(_ id: SavedMechanic.ID?) -> (system: Int, mechanic: Int)? {
+        for (s, system) in systems.enumerated() {
+            if let m = system.mechanics.firstIndex(where: { $0.id == id }) { return (s, m) }
+        }
+        return nil
+    }
+
+    static let savedRollsID = UUID(uuidString: "D1CE0000-0000-0000-0000-000000000001")!
+
+    /// First launch: an empty "Saved rolls" and an "Examples" system holding every template.
+    static var starterSystems: [DesignSystem] {
+        [DesignSystem(id: savedRollsID, name: "Saved rolls"),
+         DesignSystem(name: "Examples", notes: "Built-in templates. Edit them freely, or branch a variant.",
+                      mechanics: Template.all.map { SavedMechanic(name: $0.name, text: $0.text) })]
+    }
+
+    func open(_ config: RollConfig) {
+        roll = config
+        tab = .roll
+    }
+
+    // MARK: Persistence
+
+    private let defaults: UserDefaults
+    private static let prefix = "dicey."
+
+    private func store(_ value: some Encodable, _ key: String) {
+        defaults.set(try? JSONEncoder().encode(value), forKey: Self.prefix + key)
+    }
+}
