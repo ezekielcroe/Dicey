@@ -2,7 +2,8 @@
 //  VersusScreen.swift
 //  Dicey
 //
-//  Two rolls head to head: who wins, how often, and by how much.
+//  Two rolls head to head: who wins, how often, and by how much. In battle
+//  mode (BattleView), two sides trade attacks until one drops.
 //  The sides wear the icon's two dice colours: cyan and amber.
 //
 
@@ -21,18 +22,27 @@ struct VersusScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 28) {
-                    results
-                    if sizeClass == .regular {
-                        HStack(alignment: .top, spacing: 24) {
-                            editor($model.versus.first, tint: Theme.cyan)
-                            editor($model.versus.second, tint: Theme.amber)
-                        }
+                    Picker("Mode", selection: $model.versus.mode) {
+                        ForEach(Versus.Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+
+                    if model.versus.mode == .battle {
+                        BattleView(battle: $model.versus.battle)
                     } else {
-                        sidePicker
-                        if editingSecond {
-                            editor($model.versus.second, tint: Theme.amber)
+                        results
+                        if sizeClass == .regular {
+                            HStack(alignment: .top, spacing: 24) {
+                                editor($model.versus.first, tint: Theme.cyan)
+                                editor($model.versus.second, tint: Theme.amber)
+                            }
                         } else {
-                            editor($model.versus.first, tint: Theme.cyan)
+                            sidePicker
+                            if editingSecond {
+                                editor($model.versus.second, tint: Theme.amber)
+                            } else {
+                                editor($model.versus.first, tint: Theme.cyan)
+                            }
                         }
                     }
                 }

@@ -62,6 +62,18 @@ nonisolated struct Template: Identifiable, Sendable {
             Failure with hope: hope > fear
             Failure with fear: otherwise
             """),
+        Template(name: "d20 attack", detail: "Hit on the armour class or more; a natural 20 is a critical", text: """
+            param bonus = 5 in -5...15
+            param ac = 15 in 5...30
+
+            die = 1d20
+
+            result = die + bonus
+
+            Critical hit: die == 20
+            Hit: result >= ac and die > 1
+            Miss: otherwise
+            """),
         Template(name: "2d6 moves", detail: "10+ is a strong hit, 7–9 a weak hit", text: """
             param stat = 1 in -2...3
 

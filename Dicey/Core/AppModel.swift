@@ -26,8 +26,25 @@ nonisolated struct SavedMechanic: Identifiable, Codable, Sendable {
     var variantOf: UUID? = nil
     var targets: [DesignTarget] = []
     var isCompared = false
+    /// The progress race set up for this mechanic in the design tools.
+    var race: RaceSetup? = nil
 
     var mechanic: Mechanic? { try? Notation.parseMechanic(text) }
+}
+
+/// Fields added in later versions decode as their defaults, so older saved
+/// mechanics keep loading.
+nonisolated extension SavedMechanic {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        text = try c.decode(String.self, forKey: .text)
+        variantOf = try c.decodeIfPresent(UUID.self, forKey: .variantOf)
+        targets = try c.decodeIfPresent([DesignTarget].self, forKey: .targets) ?? []
+        isCompared = try c.decodeIfPresent(Bool.self, forKey: .isCompared) ?? false
+        race = try c.decodeIfPresent(RaceSetup.self, forKey: .race)
+    }
 }
 
 /// A check the designer wants a mechanic to pass, e.g. "Success is 60–70%
@@ -50,9 +67,26 @@ nonisolated struct HistoryEntry: Identifiable, Codable, Sendable {
 }
 
 nonisolated struct Versus: Codable, Sendable {
+    var mode = Mode.contest
     var first = Side(name: "Hero", config: (try? Notation.parse("1d20+5")) ?? RollConfig())
     var second = Side(name: "Foe", config: (try? Notation.parse("1d20+3")) ?? RollConfig())
     var tieRule = TieRule.draw
+    var battle = Battle()
+
+    enum Mode: String, CaseIterable, Codable, Sendable { case contest = "One roll each", battle = "Battle" }
+
+    init() {}
+
+    /// Fields added in later versions decode as their defaults.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = Versus()
+        mode = try c.decodeIfPresent(Mode.self, forKey: .mode) ?? defaults.mode
+        first = try c.decodeIfPresent(Side.self, forKey: .first) ?? defaults.first
+        second = try c.decodeIfPresent(Side.self, forKey: .second) ?? defaults.second
+        tieRule = try c.decodeIfPresent(TieRule.self, forKey: .tieRule) ?? defaults.tieRule
+        battle = try c.decodeIfPresent(Battle.self, forKey: .battle) ?? defaults.battle
+    }
 
     struct Side: Codable, Sendable {
         var name: String
