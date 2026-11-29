@@ -9,6 +9,7 @@
 //      Solve       which param value gets the focus closest to a chance
 //      Targets     checks the mechanic should pass, e.g. "Success 60–70%"
 //      Compare     this mechanic beside others in its system
+//      Over time   how often it comes up across rolls, and progress races
 //
 
 import SwiftUI
@@ -25,7 +26,9 @@ struct DesignTools: View {
     @State private var tool = Tool.grid
     @State private var focus: Metric?
 
-    enum Tool: String, CaseIterable { case grid = "Odds grid", solve = "Solve", targets = "Targets", compare = "Compare" }
+    enum Tool: String, CaseIterable {
+        case grid = "Grid", solve = "Solve", targets = "Targets", compare = "Compare", overTime = "Over time"
+    }
 
     private var metric: Metric { focus ?? .defaultFocus(mechanic) }
 
@@ -44,6 +47,7 @@ struct DesignTools: View {
             case .solve: SolveFor(mechanic: mechanic, overrides: overrides, metric: metric, setParam: setParam)
             case .targets: TargetsList(mechanic: mechanic, overrides: overrides, metric: metric, targets: targets)
             case .compare: VariantCompare(id: id, mechanic: mechanic, overrides: overrides, metric: metric)
+            case .overTime: OverTime(id: id, mechanic: mechanic, overrides: overrides, metric: metric)
             }
         }
         .onChange(of: mechanic.outcomes.map(\.name)) { focus = nil }
@@ -525,5 +529,154 @@ private struct VariantCompare: View {
 
     private func toggle(_ other: SavedMechanic.ID) {
         if let i = model.mechanicIndex(other) { model.systems[i.system].mechanics[i.mechanic].isCompared.toggle() }
+    }
+}
+
+// MARK: - Over time
+
+/// Many rolls of the same mechanic: how often the focus comes up out of N,
+/// and races between a progress clock and a danger clock.
+private struct OverTime: View {
+    @Environment(AppModel.self) private var model
+    let id: SavedMechanic.ID
+    let mechanic: Mechanic
+    let overrides: [String: Int]
+    let metric: Metric
+
+    @State private var showsRace = false
+    @State private var result: MechanicResult?
+    @State private var rolls = 5
+    @State private var needed = 3
+
+    private struct Inputs: Hashable { let m: Mechanic; let o: [String: Int] }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Picker("Question", selection: $showsRace) {
+                Text("Out of N rolls").tag(false)
+                Text("Race the clocks").tag(true)
+            }
+            .pickerStyle(.segmented)
+
+            if mechanic.outcomes.isEmpty {
+                Text("Add outcomes to count them over many rolls.").foregroundStyle(Theme.mist)
+            } else if let result {
+                if showsRace { race(result) } else { outOf(result) }
+            } else {
+                ProgressView().tint(Theme.mist)
+            }
+        }
+        .task(id: Inputs(m: mechanic, o: overrides)) {
+            if let r = await Engine.evaluate(mechanic, params: overrides) { result = r }
+        }
+    }
+
+    // MARK: Out of N
+
+    @ViewBuilder
+    private func outOf(_ r: MechanicResult) -> some View {
+        if case .outcomes = metric {
+            let p = metric.value(r, mechanic)
+            let counts = RaceMath.binomial(rolls, p)
+            let atLeast = counts.suffix(from: min(needed, counts.count)).reduce(0, +)
+            HStack(spacing: 4) {
+                Text("At least").foregroundStyle(Theme.mist)
+                NumberStepper(value: $needed, range: 0...rolls)
+                Text("in").foregroundStyle(Theme.mist)
+                NumberStepper(value: $rolls, range: 1...50)
+                Text("rolls").foregroundStyle(Theme.mist)
+            }
+            .onChange(of: rolls) { needed = min(needed, rolls) }
+            let figure = Text(atLeast.percent).font(.figure).foregroundStyle(Theme.mint)
+            Text("\(figure) chance")
+                .font(.system(.title3, weight: .semibold))
+                .foregroundStyle(Theme.moon)
+            Chart(Array(counts.enumerated()), id: \.offset) { k, chance in
+                BarMark(x: .value("Times", k), y: .value("Chance", chance))
+                    .foregroundStyle(k >= needed ? Theme.mint : Theme.haze)
+                    .cornerRadius(2)
+            }
+            .diceyAxes()
+            .chartXAxisLabel("Times it comes up")
+            .frame(height: 160)
+            .accessibilityLabel("How many times the measured outcomes come up")
+        } else {
+            Text("Measure one or more outcomes to count them.").foregroundStyle(Theme.mist)
+        }
+    }
+
+    // MARK: Race
+
+    @ViewBuilder
+    private func race(_ r: MechanicResult) -> some View {
+        let setup = raceSetup.wrappedValue
+        let outcome = RaceMath.race(setup, outcomes: zip(mechanic.outcomes, r.outcomeChances).map { ($0.name, $1) })
+        Text("Roll until a clock fills. Progress is the goal; danger is what goes wrong first. If one roll fills both, progress counts first.")
+            .font(.footnote)
+            .foregroundStyle(Theme.mist)
+
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(outcome.progressWins.percent).font(.figure).foregroundStyle(Theme.mint)
+                Text("Progress fills first").font(.subheadline.bold()).foregroundStyle(Theme.moon)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(outcome.dangerWins.percent).font(.figure).foregroundStyle(Theme.rose)
+                Text("Danger fills first").font(.subheadline.bold()).foregroundStyle(Theme.moon)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        if let typical = rollsReaching(0.5, outcome.endsOnRoll) {
+            let late = rollsReaching(0.9, outcome.endsOnRoll).map { ", and 9 in 10 by roll \($0)" } ?? ""
+            Text("Usually over by roll \(typical)\(late).").foregroundStyle(Theme.mist)
+        }
+        if outcome.unfinished > 0.0005 {
+            Text("\(outcome.unfinished.percent) are still going after \(RaceMath.maxRolls) rolls.").foregroundStyle(Theme.mist)
+        }
+
+        SettingRow(title: "Progress clock", detail: "Segments to fill") {
+            NumberStepper(value: raceSetup.progress, range: 1...20, tint: Theme.mint)
+        }
+        SettingRow(title: "Danger clock", detail: "Segments to fill") {
+            NumberStepper(value: raceSetup.danger, range: 1...20, tint: Theme.rose)
+        }
+        HStack {
+            Text("Each roll adds").font(.footnote).foregroundStyle(Theme.mist)
+            Spacer()
+            Text("Progress").font(.footnote.bold()).foregroundStyle(Theme.mint).frame(width: 116)
+            Text("Danger").font(.footnote.bold()).foregroundStyle(Theme.rose).frame(width: 116)
+        }
+        .padding(.top, 8)
+        ForEach(mechanic.outcomes, id: \.name) { o in
+            let ticks = Binding { raceSetup.wrappedValue.ticks[o.name] ?? .init() } set: { raceSetup.wrappedValue.ticks[o.name] = $0 }
+            SettingRow(title: o.name) {
+                HStack(spacing: 4) {
+                    NumberStepper(value: ticks.progress, range: 0...10, format: { "+\($0)" }, tint: Theme.mint)
+                        .accessibilityLabel("Progress for \(o.name)")
+                    NumberStepper(value: ticks.danger, range: 0...10, format: { "+\($0)" }, tint: Theme.rose)
+                        .accessibilityLabel("Danger for \(o.name)")
+                }
+            }
+        }
+    }
+
+    private func rollsReaching(_ q: Double, _ ends: [Double]) -> Int? {
+        var total = 0.0
+        for (i, p) in ends.enumerated() {
+            total += p
+            if total >= q - 1e-12 { return i + 1 }
+        }
+        return nil
+    }
+
+    /// The race saved with this mechanic, starting from its successes and failures.
+    private var raceSetup: Binding<RaceSetup> {
+        Binding {
+            model.mechanicIndex(id).flatMap { model.systems[$0.system].mechanics[$0.mechanic].race }
+                ?? .starting(for: mechanic)
+        } set: { new in
+            if let i = model.mechanicIndex(id) { model.systems[i.system].mechanics[i.mechanic].race = new }
+        }
     }
 }

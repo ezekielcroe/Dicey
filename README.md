@@ -55,12 +55,33 @@ The analysis shows how often each outcome happens, with the result chart split b
 * **Targets:** checks like "Success 60–70% when skill = 3". Each one shows pass or fail live as you edit.
 * **Feel:** how swingy the result is, and how much one step of each param is worth.
 * **Compare:** this mechanic beside its variants. **Branch** a mechanic to try an idea without losing the original.
+* **Over time:** what happens across many rolls.
+  * **Out of N rolls:** for example, the chance of at least 3 successes in 5 attempts.
+  * **Race the clocks:** roll until a progress clock or a danger clock fills, with how many segments each outcome ticks. It shows who wins and how many rolls it usually takes, which suits skill challenges, extended tests and racing clocks.
 * **Share as image:** a branded card with the mechanic, its odds and its chart.
 
-Mechanics live in **systems**, so a whole homebrew game can be kept together. Ten templates (duality dice, 2d6 moves, highest die with criticals, net successes with botches, matching sets, step dice, degrees of success, roll-under tiers, trait and wild dice, and custom dice) are there to explore and branch. Any quick roll can be opened in Design with one tap.
+Mechanics live in **systems**, so a whole homebrew game can be kept together. Eleven templates (a d20 attack, duality dice, 2d6 moves, highest die with criticals, net successes with botches, matching sets, step dice, degrees of success, roll-under tiers, trait and wild dice, and custom dice) are there to explore and branch. Any quick roll can be opened in Design with one tap.
 
-### Versus
+### Versus and battles
 Put two rolls head to head, such as an attacker against a defender, with each side's full set of rules. See who wins how often, choose how ties are settled, and read the spread of victory margins.
+
+Switch to **Battle** to balance an encounter. Each side has:
+
+* hit points;
+* a number of attacks a round;
+* an attack roll, which can be any mechanic from Design (a d20 attack is built in);
+* the damage each outcome deals, e.g. `1d8+3` on a hit and `2d8+3` on a critical.
+
+Dicey works out exactly:
+
+* how often each side wins, with a choice of who acts first;
+* the damage each side deals a round;
+* by which round each side usually drops the other, with a chart of the chance of being down by each round.
+
+Name each side, then keep the results for reference:
+
+* **Encounters:** save the battle under a name and reopen it later. Saving under an existing name updates it.
+* **Share:** send a picture of the result, chart and setup, plus the same details as text, to Notes, Files, Messages or a printer.
 
 ### Presets and history
 Start from presets for popular systems (d20 checks, advantage, ability scores, 2d6 moves, Fate, d10 and d6 success pools, percentile skills, step dice). Every roll you make is kept in History; tap one to open it again. Your saved rolls, mechanics, history and current roll are kept on your device between launches.
@@ -97,6 +118,7 @@ Modifiers can follow any dice term, but they apply to the whole pool. In a mecha
   * `Mechanic`: the four-layer model and its compiled form.
   * `Notation`: the parser and formatter for both quick rolls and mechanics.
   * `Engine`: the exact calculator (see below).
+  * `Encounters`: battles, races and "out of N rolls", calculated exactly by tracking damage taken or clock segments roll by roll.
   * `Roller`: real dice, using the same rules and compiled readings as the calculator.
   * `AppModel`: app state, saved to UserDefaults. Mechanics are stored as their text.
 * **How the engine works:**
