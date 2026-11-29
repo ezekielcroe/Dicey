@@ -51,6 +51,16 @@ struct DesignTools: View {
             }
         }
         .onChange(of: mechanic.outcomes.map(\.name)) { focus = nil }
+        .coachMark(.designTools)
+        // Lessons about one tool open it.
+        .onChange(of: model.currentMark, initial: true) {
+            switch model.currentMark {
+            case .designTools: tool = .grid
+            case .targetsTool: tool = .targets
+            case .raceClocks: tool = .overTime
+            default: break
+            }
+        }
     }
 
     private var focusPicker: some View {
@@ -388,6 +398,7 @@ private struct TargetsList: View {
                 Text("Measure one or more outcomes to set a target.").font(.footnote).foregroundStyle(Theme.mist)
             }
         }
+        .coachMark(.targetsTool)
         .task(id: Inputs(m: mechanic, t: targets)) {
             let settings = targets.map(\.params)
             guard let results = await Engine.sweep(mechanic, base: [:], settings: settings) else { return }
@@ -416,12 +427,10 @@ private struct TargetsList: View {
                 .foregroundStyle(Theme.rose.opacity(0.8))
             }
             .accessibilityElement(children: .combine)
-            HStack(spacing: 4) {
-                Text("between").foregroundStyle(Theme.mist)
-                // Each bound stops at the other, so low never passes high.
-                NumberStepper(value: percent(target.low), range: 0...percentValue(t.high), format: { "\($0)%" })
-                Text("and").foregroundStyle(Theme.mist)
-                NumberStepper(value: percent(target.high), range: percentValue(t.low)...100, format: { "\($0)%" })
+            // Each bound stops at the other, so low never passes high.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) { bounds(target) }
+                VStack(alignment: .leading, spacing: 4) { bounds(target) }
             }
             if !t.params.isEmpty {
                 Text("when " + t.params.sorted { $0.key < $1.key }.map { "\($0.key) = \($0.value)" }.joined(separator: ", "))
@@ -431,6 +440,19 @@ private struct TargetsList: View {
         }
         .padding(12)
         .background(Theme.dusk, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    @ViewBuilder
+    private func bounds(_ target: Binding<DesignTarget>) -> some View {
+        let t = target.wrappedValue
+        HStack(spacing: 4) {
+            Text("between").foregroundStyle(Theme.mist).fixedSize()
+            NumberStepper(value: percent(target.low), range: 0...percentValue(t.high), format: { "\($0)%" })
+        }
+        HStack(spacing: 4) {
+            Text("and").foregroundStyle(Theme.mist).fixedSize()
+            NumberStepper(value: percent(target.high), range: percentValue(t.low)...100, format: { "\($0)%" })
+        }
     }
 
     private func percent(_ value: Binding<Double>) -> Binding<Int> {
@@ -569,6 +591,8 @@ private struct OverTime: View {
                 ProgressView().tint(Theme.mist)
             }
         }
+        .coachMark(.raceClocks)
+        .onChange(of: model.currentMark, initial: true) { if model.currentMark == .raceClocks { showsRace = true } }
         .task(id: Inputs(m: mechanic, o: overrides)) {
             if let r = await Engine.evaluate(mechanic, params: overrides) { result = r }
         }

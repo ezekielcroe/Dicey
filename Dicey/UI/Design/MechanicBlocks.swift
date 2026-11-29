@@ -21,7 +21,7 @@ struct MechanicBlocks: View {
                     if i < mechanic.params.count { ParamBlock(mechanic: $mechanic, index: i) }
                 }
             }
-            layer("Dice pools", "Named groups of dice and their rules.", Theme.cyan, add: addPool) {
+            layer("Dice pools", "Named groups of dice and their rules.", Theme.cyan, mark: .poolsLayer, add: addPool) {
                 ForEach(mechanic.pools.indices, id: \.self) { i in
                     if i < mechanic.pools.count { PoolBlock(mechanic: $mechanic, index: i) }
                 }
@@ -32,7 +32,8 @@ struct MechanicBlocks: View {
                     if i < mechanic.readings.count { ReadingBlock(mechanic: $mechanic, index: i, editAsText: editAsText) }
                 }
             }
-            layer("Outcomes", "Checked from the top; the first that matches is the outcome.", Theme.mint, add: addOutcome) {
+            layer("Outcomes", "Checked from the top; the first that matches is the outcome.", Theme.mint,
+                  mark: .outcomesLayer, add: addOutcome) {
                 ForEach(mechanic.outcomes.indices, id: \.self) { i in
                     if i < mechanic.outcomes.count { OutcomeBlock(mechanic: $mechanic, index: i, editAsText: editAsText) }
                 }
@@ -40,8 +41,8 @@ struct MechanicBlocks: View {
         }
     }
 
-    private func layer(_ title: String, _ help: String, _ tint: Color, add: @escaping () -> Void,
-                       @ViewBuilder blocks: () -> some View) -> some View {
+    private func layer(_ title: String, _ help: String, _ tint: Color, mark: CoachMark? = nil,
+                       add: @escaping () -> Void, @ViewBuilder blocks: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -58,6 +59,7 @@ struct MechanicBlocks: View {
             }
             blocks()
         }
+        .modifier(OptionalCoachMark(mark: mark))
     }
 
     private func addParam() {
@@ -358,5 +360,13 @@ private struct DeleteButton: View {
             .labelStyle(.iconOnly)
             .foregroundStyle(Theme.rose.opacity(0.8))
             .frame(minWidth: 36, minHeight: 36)
+    }
+}
+
+/// `coachMark` for layers that may or may not be a lesson target.
+private struct OptionalCoachMark: ViewModifier {
+    let mark: CoachMark?
+    func body(content: Content) -> some View {
+        if let mark { content.coachMark(mark) } else { content }
     }
 }

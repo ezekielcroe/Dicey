@@ -29,7 +29,9 @@ struct PoolBuilder: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             NotationField(config: $config, tint: tint)
+                .coachMark(.notationField)
             DiceTray(groups: $config.groups, tint: tint)
+                .coachMark(.diceTray)
             PoolChips(groups: $config.groups, tint: tint)
         }
     }
@@ -246,6 +248,7 @@ struct RulesList: View {
                         }
                     }
                 }
+                .coachMark(.goalRow)
             }
         }
     }
@@ -293,6 +296,7 @@ struct DiceRulesRows: View {
                 }
             }
         }
+        .coachMark(.keepRow)
 
         SettingRow(title: "Reroll", detail: rules.rerollMode == .off ? nil
                    : "Rolls of \(rules.rerollAtMost) or less") {
@@ -319,6 +323,7 @@ struct DiceRulesRows: View {
                     }
                 }
             }
+            .coachMark(.explodeRow)
         }
 
         SettingRow(title: "Read as", detail: counts.map { "Counts dice showing \($0.comparison.phrase($0.value))" }) {
@@ -333,6 +338,7 @@ struct DiceRulesRows: View {
                 }
             }
         }
+        .coachMark(.readAsRow)
     }
 
     private var countsBinding: Binding<Bool> {

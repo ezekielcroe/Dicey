@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import TipKit
 
 struct HistoryScreen: View {
     @Environment(AppModel.self) private var model
@@ -20,6 +21,9 @@ struct HistoryScreen: View {
                                message: "Rolls you make on the Roll tab are listed here.")
                 } else {
                     List {
+                        if model.showsTips {
+                            TipView(HistoryTip()).tipBackground(Theme.dusk).listRowBackground(Theme.night)
+                        }
                         ForEach(model.history) { entry in
                             Button { model.open(entry.config) } label: { HistoryRow(entry: entry) }
                                 .listRowBackground(Theme.dusk)
@@ -31,9 +35,12 @@ struct HistoryScreen: View {
                 }
             }
             .diceyScreen("History")
+            // Toolbar items stay in place and only change state: adding and removing
+            // items conditionally, mixed with the shared Learn item, crashes SwiftUI.
             .toolbar {
-                if !model.history.isEmpty {
+                ToolbarItem(placement: .topBarLeading) {
                     Button("Clear", role: .destructive) { confirmingClear = true }
+                        .disabled(model.history.isEmpty)
                 }
             }
             .confirmationDialog("Clear all \(model.history.count) rolls?", isPresented: $confirmingClear,

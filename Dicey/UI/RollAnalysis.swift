@@ -7,9 +7,11 @@
 //
 
 import SwiftUI
+import TipKit
 
 /// The answer in words over the chart. Drag across the chart to inspect a result.
 struct RollHeadline: View {
+    @Environment(AppModel.self) private var model
     let config: RollConfig
     let distribution: Distribution?
 
@@ -69,6 +71,7 @@ struct RollHeadline: View {
         VStack(alignment: .leading, spacing: 12) {
             DistributionChart(distribution: d, goal: config.goal, selection: $selection)
                 .frame(height: 220)
+                .diceyTip(ChartTip())
 
             if let selection {
                 HStack(spacing: 16) {
@@ -86,6 +89,7 @@ struct RollHeadline: View {
         }
         .padding(16)
         .background(Theme.dusk, in: RoundedRectangle(cornerRadius: 24))
+        .coachMark(.chart)
     }
 
     private func stat(_ label: String, _ value: String) -> some View {
@@ -139,6 +143,7 @@ struct TargetFinder: View {
                 .disabled(config.hasGoal && config.goalTarget == found.target)
             }
         }
+        .coachMark(.targetFinder)
     }
 }
 

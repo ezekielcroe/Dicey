@@ -4,10 +4,15 @@
 //
 
 import SwiftUI
+import TipKit
 
 @main
 struct DiceyApp: App {
     @State private var model = AppModel()
+
+    init() {
+        try? Tips.configure([.displayFrequency(.immediate)])
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -32,6 +37,10 @@ struct RootView: View {
             tab(DesignScreen(), "Design", "pencil.and.ruler", .design)
             tab(HistoryScreen(), "History", "clock.arrow.circlepath", .history)
         }
+        .sheet(isPresented: Binding { !model.hasSeenWelcome && model.lesson == nil } set: { if !$0 { model.hasSeenWelcome = true } }) {
+            WelcomeSheet()
+        }
+        .sheet(isPresented: $model.showingLearn) { LearnSheet() }
     }
 
     private func tab(_ screen: some View, _ title: String, _ symbol: String, _ tag: AppTab) -> some View {

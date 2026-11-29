@@ -106,7 +106,9 @@ struct MechanicEngineTests {
     @Test func dropCountsDiceBeforeExplosions() throws {
         let a = try exact(try mechanic("p = 4d6dl1\nresult = p")).result
         let b = try exact(try mechanic("p = 4d6kh3\nresult = p")).result
-        #expect(a == b)
+        // Same answer; summing order can differ in the last bit, so allow for rounding.
+        #expect(a.lowest == b.lowest && a.probabilities.count == b.probabilities.count)
+        for (x, y) in zip(a.probabilities, b.probabilities) { #expect(abs(x - y) < 1e-12) }
     }
 
     @Test func hugePoolsFallBackToSimulation() throws {

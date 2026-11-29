@@ -25,24 +25,27 @@ struct BattleView: View {
 
     var body: some View {
         VStack(spacing: 28) {
-            results
-            if sizeClass == .regular {
-                HStack(alignment: .top, spacing: 24) {
-                    CombatantEditor(combatant: $battle.first, opponent: battle.second.displayName, tint: Theme.cyan)
-                    CombatantEditor(combatant: $battle.second, opponent: battle.first.displayName, tint: Theme.amber)
-                }
-            } else {
-                Picker("Edit", selection: $editingSecond) {
-                    Text(battle.first.displayName).tag(false)
-                    Text(battle.second.displayName).tag(true)
-                }
-                .pickerStyle(.segmented)
-                if editingSecond {
-                    CombatantEditor(combatant: $battle.second, opponent: battle.first.displayName, tint: Theme.amber)
+            results.coachMark(.battleResults)
+            Group {
+                if sizeClass == .regular {
+                    HStack(alignment: .top, spacing: 24) {
+                        CombatantEditor(combatant: $battle.first, opponent: battle.second.displayName, tint: Theme.cyan)
+                        CombatantEditor(combatant: $battle.second, opponent: battle.first.displayName, tint: Theme.amber)
+                    }
                 } else {
-                    CombatantEditor(combatant: $battle.first, opponent: battle.second.displayName, tint: Theme.cyan)
+                    Picker("Edit", selection: $editingSecond) {
+                        Text(battle.first.displayName).tag(false)
+                        Text(battle.second.displayName).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    if editingSecond {
+                        CombatantEditor(combatant: $battle.second, opponent: battle.first.displayName, tint: Theme.amber)
+                    } else {
+                        CombatantEditor(combatant: $battle.first, opponent: battle.second.displayName, tint: Theme.cyan)
+                    }
                 }
             }
+            .coachMark(.battleSides)
         }
         .task(id: battle) {
             try? await Task.sleep(for: .milliseconds(80))
