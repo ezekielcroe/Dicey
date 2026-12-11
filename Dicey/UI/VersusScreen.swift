@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import TipKit
 import Charts
 
 struct VersusScreen: View {
@@ -20,30 +21,34 @@ struct VersusScreen: View {
     var body: some View {
         @Bindable var model = model
         NavigationStack {
-            ScrollView {
+            CoachScrollView {
                 VStack(spacing: 28) {
                     Picker("Mode", selection: $model.versus.mode) {
                         ForEach(Versus.Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    .diceyTip(BattleTip())
 
                     if model.versus.mode == .battle {
                         BattleView(battle: $model.versus.battle)
                     } else {
-                        results
-                        if sizeClass == .regular {
-                            HStack(alignment: .top, spacing: 24) {
-                                editor($model.versus.first, tint: Theme.cyan)
-                                editor($model.versus.second, tint: Theme.amber)
-                            }
-                        } else {
-                            sidePicker
-                            if editingSecond {
-                                editor($model.versus.second, tint: Theme.amber)
+                        results.coachMark(.versusResults)
+                        Group {
+                            if sizeClass == .regular {
+                                HStack(alignment: .top, spacing: 24) {
+                                    editor($model.versus.first, tint: Theme.cyan)
+                                    editor($model.versus.second, tint: Theme.amber)
+                                }
                             } else {
-                                editor($model.versus.first, tint: Theme.cyan)
+                                sidePicker
+                                if editingSecond {
+                                    editor($model.versus.second, tint: Theme.amber)
+                                } else {
+                                    editor($model.versus.first, tint: Theme.cyan)
+                                }
                             }
                         }
+                        .coachMark(.versusEditors)
                     }
                 }
                 .padding()
@@ -51,6 +56,8 @@ struct VersusScreen: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .diceyScreen("Versus")
+            // The only editor lesson is about the second side; show it on narrow screens.
+            .onChange(of: model.currentMark) { if model.currentMark == .versusEditors { editingSecond = true } }
         }
         .task(id: [model.versus.first.config, model.versus.second.config]) {
             try? await Task.sleep(for: .milliseconds(60))
@@ -102,6 +109,7 @@ struct VersusScreen: View {
 
                 OptionPicker(selection: Bindable(model).versus.tieRule, options: TieRule.allCases,
                              title: \.rawValue)
+                    .coachMark(.tieRule)
 
                 marginChart(contest)
             }

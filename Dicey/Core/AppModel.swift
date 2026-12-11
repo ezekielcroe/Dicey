@@ -109,7 +109,7 @@ nonisolated struct SavedEncounter: Identifiable, Codable, Sendable {
     var battle: Battle
 }
 
-enum AppTab: Hashable {
+nonisolated enum AppTab: String, Hashable, Codable, Sendable {
     case roll, versus, design, history
 }
 
@@ -122,6 +122,20 @@ final class AppModel {
     var systems: [DesignSystem] { didSet { store(systems, "systems") } }
     var history: [HistoryEntry] { didSet { store(history, "history") } }
     var encounters: [SavedEncounter] { didSet { store(encounters, "encounters") } }
+
+    // Tutorial
+    var lesson: ActiveLesson? {
+        didSet {
+            if let lesson { store(lesson, "lesson") } else { defaults.removeObject(forKey: Self.prefix + "lesson") }
+        }
+    }
+    var completedLessons: Set<String> { didSet { store(completedLessons, "completedLessons") } }
+    var hasSeenWelcome: Bool { didSet { store(hasSeenWelcome, "hasSeenWelcome") } }
+    /// Turns off the one-time tips on each tab.
+    var tipsHidden: Bool { didSet { store(tipsHidden, "tipsHidden") } }
+    var showingLearn = false
+    /// A track whose last lesson was just finished, for the "track done" card.
+    var finishedTrack: Lesson.Track?
 
     static let historyLimit = 200
 
@@ -140,6 +154,24 @@ final class AppModel {
         systems = load("systems") ?? Self.starterSystems
         history = load("history") ?? []
         encounters = load("encounters") ?? []
+        completedLessons = load("completedLessons") ?? []
+        hasSeenWelcome = load("hasSeenWelcome") ?? false
+        tipsHidden = load("tipsHidden") ?? false
+        lesson = load("lesson")
+        // Reopen a lesson where it was: its tab, and its mechanic in Design.
+        if let active = lesson {
+            tab = active.tab ?? (active.mechanicID == nil ? tab : .design)
+            selection = active.mechanicID
+        }
+        // A lesson saved by a version that no longer has it: put back what it replaced.
+        if let stale = lesson, Lesson.find(stale.id) == nil {
+            roll = stale.stashedRoll
+            versus = stale.stashedVersus
+            lesson = nil
+            store(roll, "roll")
+            store(versus, "versus")
+            defaults.removeObject(forKey: Self.prefix + "lesson")
+        }
     }
 
     // MARK: Actions

@@ -83,6 +83,15 @@ Name each side, then keep the results for reference:
 * **Encounters:** save the battle under a name and reopen it later. Saving under an existing name updates it.
 * **Share:** send a picture of the result, chart and setup, plus the same details as text, to Notes, Files, Messages or a printer.
 
+### Learn as you go
+New to Dicey? A welcome screen offers three tracks, and every tab has a **?** that opens the Learn page:
+
+* **Just roll** (3 lessons): your first roll, advantage versus a flat bonus, and finding the right difficulty.
+* **Check a system's odds** (4 lessons): success pools, exploding dice, head to head, and saving rolls to compare.
+* **Design my own** (6 lessons): blocks and text, naming outcomes, params and the odds grid, design targets, balancing a fight, and skill challenges with clocks.
+
+Lessons run inside the real app. A guide card says what to do next and a ring highlights the control to use, and each step moves on once you've done it; **Show me** does it for you. Lessons leave your own roll and matchup as they were, design lessons add their examples to a "Tutorial" system, and a lesson in progress picks up where you left off. Finishing a lesson goes straight on to the next one in its track; **Skip** jumps to the next lesson or ends the tutorial. Each tab also shows a one-time tip, which you can turn off from the Learn page.
+
 ### Presets and history
 Start from presets for popular systems (d20 checks, advantage, ability scores, 2d6 moves, Fate, d10 and d6 success pools, percentile skills, step dice). Every roll you make is kept in History; tap one to open it again. Your saved rolls, mechanics, history and current roll are kept on your device between launches.
 

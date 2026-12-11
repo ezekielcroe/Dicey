@@ -31,9 +31,9 @@ struct MechanicAnalysis: View {
                         .foregroundStyle(Theme.moon)
                 }
             } else {
-                if !mechanic.params.isEmpty { sliders }
+                if !mechanic.params.isEmpty { sliders.coachMark(.sliders) }
                 if let result {
-                    headline(result)
+                    headline(result).coachMark(.outcomeStrip)
                     OutcomeChart(result: result, outcomes: mechanic.outcomes.map(\.name))
                         .frame(height: 220)
                         .padding(16)

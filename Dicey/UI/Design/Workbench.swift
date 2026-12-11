@@ -11,8 +11,7 @@
 //
 
 import SwiftUI
-
-enum BuildMode: String { case blocks, text }
+import TipKit
 
 struct Workbench: View {
     @Environment(AppModel.self) private var model
@@ -31,7 +30,7 @@ struct Workbench: View {
                 HStack(spacing: 0) {
                     buildPane.frame(minWidth: 340, maxWidth: .infinity)
                     Rectangle().fill(Theme.haze).frame(width: 1).ignoresSafeArea(edges: .bottom)
-                    ScrollView { analysis.padding(20) }.frame(maxWidth: .infinity)
+                    CoachScrollView { analysis.padding(20) }.frame(maxWidth: .infinity)
                 }
             } else {
                 VStack(spacing: 0) {
@@ -42,11 +41,12 @@ struct Workbench: View {
                     .pickerStyle(.segmented)
                     .padding(.horizontal)
                     .padding(.bottom, 8)
-                    if showsAnalysis { ScrollView { analysis.padding() } } else { buildPane }
+                    if showsAnalysis { CoachScrollView { analysis.padding() } } else { buildPane }
                 }
             }
         }
         .scrollDismissesKeyboard(.interactively)
+        .coachInset()
         .background(Theme.night)
         .navigationTitle(saved.name)
         .toolbarRole(.editor)
@@ -59,6 +59,18 @@ struct Workbench: View {
         }
         .onAppear(perform: reparse)
         .onChange(of: saved.text, reparse)
+        // Lessons point at controls; make sure the pane holding them is showing.
+        .onChange(of: model.currentMark, initial: true) {
+            guard let mark = model.currentMark else { return }
+            if mark.isInAnalysis {
+                showsAnalysis = true
+            } else if mark == .poolsLayer || mark == .outcomesLayer {
+                showsAnalysis = false
+                buildMode = .blocks
+            } else if mark == .buildPicker {
+                showsAnalysis = false
+            }
+        }
     }
 
     // MARK: Build
@@ -70,13 +82,15 @@ struct Workbench: View {
                 Text("Text").tag(BuildMode.text)
             }
             .pickerStyle(.segmented)
+            .coachMark(.buildPicker)
+            .diceyTip(BlocksTip())
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
 
             if buildMode == .text {
                 MechanicTextEditor(text: savedBinding.text, error: parseError)
             } else if draft != nil {
-                ScrollView {
+                CoachScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         if let parseError { textProblem(parseError, stale: true) }
                         MechanicBlocks(mechanic: blocksBinding) { buildMode = .text }

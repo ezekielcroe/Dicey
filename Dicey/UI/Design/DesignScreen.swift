@@ -41,6 +41,7 @@ struct DesignScreen: View {
             .toolbarBackground(Theme.night, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { newMenu }
+                ToolbarItem(placement: .topBarTrailing) { LearnButton() }
             }
         } detail: {
             if let id = model.selection, model.mechanicIndex(id) != nil {
@@ -58,6 +59,7 @@ struct DesignScreen: View {
                 }
                 .foregroundStyle(Theme.mist)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .coachInset()
                     .background(Theme.night)
             }
         }

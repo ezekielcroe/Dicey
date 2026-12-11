@@ -1,5 +1,16 @@
 # Deslopify report: Dicey
 
+## Round 5: in-app tutorial
+
+- **Added:** 13 hands-on lessons in three tracks, a welcome screen, a Learn page (the **?** on every tab), a guide card with highlight rings and auto-scroll, and one-time TipKit tips. The engine is `Core/Lessons.swift`; the views are in `UI/Tutorial.swift`.
+- **Bug found while testing (High):** a crash when a lesson step changed. History's toolbar added and removed a bare `Button` inside an `if`, and the new shared Learn button sat in a second toolbar built from `ToolbarItem`s; SwiftUI crashed when merging the two after a rebuild. Fixed: every toolbar item is now a stable `ToolbarItem`, and History's Clear is disabled rather than removed when empty.
+- **Fixed while testing:**
+  - A resumed lesson now reopens on its tab and mechanic (before, it reopened on the Roll tab).
+  - The guide card now shows on Design's empty screen too.
+  - A design target's bounds no longer squeeze on the outer screen.
+- **Flaky test fixed:** `dropCountsDiceBeforeExplosions` compared doubles exactly. Dictionary order is randomised on each run, so the sums can differ in the last bit; it now compares with a tolerance.
+- **Tests:** 157 cases. Every lesson is played through with Show me: no step may be done before the user acts, each step must complete, the user's roll and matchup must be restored, and the figures quoted in lesson text are checked against the engine.
+
 ## Round 4: pre-release crash hunt
 
 Prompted by a crash when removing every die on the Roll tab. Mode: clean and fix. Scope: every screen, with a focus on anything that can crash or hang.

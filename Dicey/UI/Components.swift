@@ -177,13 +177,15 @@ struct EmptyState: View {
 
 /// Shared screen chrome: the night background behind scrolling content.
 extension View {
-    func diceyScreen(_ title: String) -> some View {
+    func diceyScreen(_ title: String, showsHelp: Bool = true) -> some View {
         self
+            .coachInset(showsHelp)
             .scrollContentBackground(.hidden)
             .background(Theme.night)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Theme.night, for: .navigationBar)
+            .modifier(LearnToolbar(enabled: showsHelp))
     }
 
     /// The view as a sharp image, for sharing.
@@ -196,5 +198,19 @@ extension View {
     /// Keeps reading width comfortable on wide windows.
     func readableWidth(_ width: CGFloat = 640) -> some View {
         frame(maxWidth: width).frame(maxWidth: .infinity)
+    }
+}
+
+/// Adds the Learn button to a screen's toolbar. Kept as a separate modifier
+/// so the toolbar's contents never change shape between updates.
+private struct LearnToolbar: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.toolbar { ToolbarItem(placement: .topBarTrailing) { LearnButton() } }
+        } else {
+            content
+        }
     }
 }

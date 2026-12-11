@@ -24,7 +24,7 @@ struct RollScreen: View {
             Group {
                 if sizeClass == .regular {
                     HStack(alignment: .top, spacing: 0) {
-                        ScrollView {
+                        CoachScrollView {
                             VStack(spacing: 24) {
                                 PoolBuilder(config: $model.roll)
                                 RulesList(config: $model.roll, tint: Theme.cyan, showsGoal: true)
@@ -33,7 +33,7 @@ struct RollScreen: View {
                         }
                         .frame(maxWidth: 420)
                         Rectangle().fill(Theme.haze).frame(width: 1).ignoresSafeArea(edges: .bottom)
-                        ScrollView {
+                        CoachScrollView {
                             VStack(spacing: 28) {
                                 RollHeadline(config: model.roll, distribution: distribution)
                                 details($model.roll)
@@ -43,7 +43,7 @@ struct RollScreen: View {
                         }
                     }
                 } else {
-                    ScrollView {
+                    CoachScrollView {
                         VStack(spacing: 28) {
                             PoolBuilder(config: $model.roll)
                             RollHeadline(config: model.roll, distribution: distribution)
@@ -147,6 +147,7 @@ struct RollBar: View {
                     .background(canRoll ? Theme.amber : Theme.haze, in: Capsule())
             }
             .disabled(!canRoll)
+            .coachMark(.rollButton)
             .sensoryFeedback(.impact(weight: .heavy), trigger: entry?.id)
         }
         .padding(.horizontal)
@@ -238,7 +239,7 @@ struct PresetsSheet: View {
                     }
                 }
             }
-            .diceyScreen("Presets")
+            .diceyScreen("Presets", showsHelp: false)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
