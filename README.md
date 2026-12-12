@@ -93,7 +93,7 @@ New to Dicey? A welcome screen offers three tracks, and every tab has a **?** th
 Lessons run inside the real app. A guide card says what to do next and a ring highlights the control to use, and each step moves on once you've done it; **Show me** does it for you. Lessons leave your own roll and matchup as they were, design lessons add their examples to a "Tutorial" system, and a lesson in progress picks up where you left off. Finishing a lesson goes straight on to the next one in its track; **Skip** jumps to the next lesson or ends the tutorial. Each tab also shows a one-time tip, which you can turn off from the Learn page.
 
 ### Presets and history
-Start from presets for popular systems (d20 checks, advantage, ability scores, 2d6 moves, Fate, d10 and d6 success pools, percentile skills, step dice). Every roll you make is kept in History; tap one to open it again. Your saved rolls, mechanics, history and current roll are kept on your device between launches.
+Start from presets for popular systems (d20 checks, advantage, ability scores, 2d6 moves, Fate, d10 and d6 success pools, percentile skills, step dice). Every roll you make is kept in History; tap one to open it again. Dicey keeps your work on your device between launches, including your current roll and Versus matchup, saved rolls, systems and mechanics, saved encounters, history, and how far you've got in the tutorial.
 
 ### Made for any screen
 On narrow screens everything sits in one column. On wide ones, like iPad or the iPhone Duo's inner screen, the roll builder and the analysis sit side by side.
@@ -120,15 +120,18 @@ Modifiers can follow any dice term, but they apply to the whole pool. In a mecha
 
 ## 💻 How it's built
 
-* 100% SwiftUI with Swift Charts and the Observation framework. Requires iOS 17.6 or later.
+* 100% SwiftUI with Swift Charts, TipKit and the Observation framework. Requires iOS 17.6 or later.
 * `Dicey/Core` has no UI code:
   * `Dice`: dice and their rules.
   * `RollConfig`: quick rolls.
   * `Mechanic`: the four-layer model and its compiled form.
   * `Notation`: the parser and formatter for both quick rolls and mechanics.
   * `Engine`: the exact calculator (see below).
+  * `Distribution`: a probability distribution over whole-number results.
   * `Encounters`: battles, races and "out of N rolls", calculated exactly by tracking damage taken or clock segments roll by roll.
   * `Roller`: real dice, using the same rules and compiled readings as the calculator.
+  * `Presets`: quick rolls from popular systems and the mechanic templates.
+  * `Lessons`: the tutorial's tracks and lessons. Each step waits until the app's state shows it was done, and a lesson puts back the roll and matchup it replaced when it ends.
   * `AppModel`: app state, saved to UserDefaults. Mechanics are stored as their text.
 * **How the engine works:**
   1. Each die is folded into the values it leaves in the pool, including rerolls and explosions.
@@ -136,8 +139,8 @@ Modifiers can follow any dice term, but they apply to the whole pool. In a mecha
   3. Every combination of pool states is run through the compiled readings and outcomes.
 
   Sums and counts use fast convolution, and keep/drop and matching sets track sorted values. Anything too large falls back to simulation.
-* `Dicey/UI` holds the theme, shared controls and the screens: Roll, Versus, Design (in `UI/Design`) and History.
-* `DiceyTests` holds Swift Testing tests. They check the exact odds against values worked out by hand and against the real roller, so the maths and the dice can't drift apart.
+* `Dicey/UI` holds the theme, shared controls and the screens: Roll, Versus with its Battle mode, Design (in `UI/Design`) and History. `Tutorial.swift` has the welcome screen, the Learn page, the guide card and highlight ring, and the tab tips.
+* `DiceyTests` holds Swift Testing tests. They check the exact odds against values worked out by hand and against the real roller, so the maths and the dice can't drift apart. `LessonTests` plays every lesson through with **Show me** to confirm each step completes and that the user's own roll and matchup come back unchanged.
 
 ## 🚀 Installation & Usage
 

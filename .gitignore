@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Xcode: per-user settings and build output
+xcuserdata/
+DerivedData/
+build/
+
+# Local helper script and its output
+mergecode.py
+FullProjectSource.txt
